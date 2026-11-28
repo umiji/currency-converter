@@ -69,6 +69,8 @@ test.describe('日本語・日本の地域', () => {
     await page.getByLabel(/両替する金額/).fill('100');
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+    await expect(sheet.getByTestId('fee-preview')).toHaveCount(0); // レートを入れるまで受取額は出さない
+    await expect(sheet.getByRole('textbox', { name: '店頭のレート' })).toBeFocused(); // 開いたらすぐ打てる
     await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('140');
     await expect(sheet.getByTestId('fee-preview')).toContainText('14,000');
     await expect(sheet.getByTestId('fee-preview-diff')).toContainText('−6.67%');
@@ -154,6 +156,22 @@ test.describe('日本語・日本の地域', () => {
     await page.getByRole('button', { name: /空港/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'この両替所を削除' }).click();
     await expect(page.getByTestId('fee-compare')).not.toContainText('空港');
+  });
+
+  test('T-007: チップの国を名前で検索して選べる。目安の無い国も選べる', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('navigation').getByRole('button', { name: 'チップ' }).click();
+    await page.getByRole('button', { name: /国を選択/ }).click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByRole('searchbox')).toBeFocused();
+    await sheet.getByRole('searchbox').fill('ふらんす'); // ひらがなでも
+    await sheet.getByRole('button', { name: /フランス/ }).click();
+    await expect(page.getByTestId('tip-guide')).toContainText('タクシー'); // 4 場面を一度に
+    await page.getByRole('button', { name: /国を選択/ }).click();
+    await page.getByRole('dialog').getByRole('searchbox').fill('Iceland');
+    await expect(page.getByRole('dialog')).toContainText('目安なし');
+    await page.getByRole('dialog').getByRole('button', { name: /アイスランド/ }).click();
+    await expect(page.getByTestId('tip-nodata')).toBeVisible();
   });
 
   test('グラフ: 値と期間の切り替え', async ({ page }) => {
