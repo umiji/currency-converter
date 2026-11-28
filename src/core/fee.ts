@@ -53,14 +53,77 @@ function withReference(reference: number, received: number): FeeResult {
 }
 
 /**
- * 入力の向きの取り違えの疑い。入れた値より、その逆数のほうが参考の値に近ければ true。
- * mode が perFrom なら参考の値は refRate、perTo なら 1 / refRate。
+ * 店頭のレートの表示の形（T-005、docs/exchange-tab-redesign.md 5.2 節）。
+ * perFrom: 1 A = v B／perTo: 1 B = v A／per100From: 100 A = v B／per100To: 100 B = v A／received: 受け取った B の額。
+ * 韓国の円のように、100 単位で掲示する国があるため 100 単位の形を持つ。
  */
-export function looksInverted(mode: ShopInputMode, value: number, refRate: number): boolean {
-  if (mode === 'received' || !(value > 0) || !(refRate > 0)) return false;
-  const expected = mode === 'perFrom' ? refRate : 1 / refRate;
-  const ratio = (x: number): number => Math.max(x, expected) / Math.min(x, expected);
-  return ratio(value) > 2 && ratio(1 / value) < ratio(value);
+export type RateForm = 'perFrom' | 'perTo' | 'per100From' | 'per100To' | 'received';
+
+export const RATE_FORMS: readonly RateForm[] = ['perTo', 'perFrom', 'per100To', 'per100From', 'received'];
+
+/** 店頭の形の値で、受取額などを出す。100 単位の形は 1 単位の形に直して shopResult に渡す */
+export function rateFormResult(a: number, refRate: number, form: RateForm, value: number): FeeResult | undefined {
+  switch (form) {
+    case 'per100From':
+      return shopResult(a, refRate, 'perFrom', value / 100);
+    case 'per100To':
+      return shopResult(a, refRate, 'perTo', value / 100);
+    default:
+      return shopResult(a, refRate, form, value);
+  }
+}
+
+/** 既定の形は、店頭の掲示に多い「1 外貨 = いくら自国通貨」。どちらも自国通貨でなければ、受け取る通貨 1 単位あたり */
+export function defaultForm(from: string, to: string, home: string): RateForm {
+  return to === home && from !== home ? 'perFrom' : 'perTo';
+}
+
+/** 形ごとに、値が意味する「1 A あたり何 B か」 */
+function impliedRate(form: RateForm, value: number): number | undefined {
+  switch (form) {
+    case 'perFrom':
+      return value;
+    case 'perTo':
+      return 1 / value;
+    case 'per100From':
+      return value / 100;
+    case 'per100To':
+      return 100 / value;
+    case 'received':
+      return undefined;
+  }
+}
+
+/**
+ * 入れた値が、選んだ形では市場レートから 2 倍以上ずれ、別の形なら 1.5 倍以内に収まるとき、その形を返す。
+ * ユーロと米ドルのように 1 に近い組では、逆数も 2 倍以内に収まるので勧めない（黙って間違えるのを防ぐ）。
+ */
+export function suggestForm(form: RateForm, value: number, refRate: number): RateForm | undefined {
+  if (form === 'received' || !(value > 0) || !(refRate > 0)) return undefined;
+  const gap = (f: RateForm): number => {
+    const r = impliedRate(f, value);
+    return r === undefined ? Infinity : Math.max(r / refRate, refRate / r);
+  };
+  if (gap(form) <= 2) return undefined;
+  let best: RateForm | undefined;
+  for (const f of RATE_FORMS) if (f !== form && gap(f) < 1.5 && (best === undefined || gap(f) < gap(best))) best = f;
+  return best;
+}
+
+/** 両替所の記録の保存期間（U-14）。店頭のレートは日々変わるので、旅行の数日間だけ残す */
+export const RECORD_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function isExpired(savedAt: number, now: number): boolean {
+  return now - savedAt > RECORD_TTL_MS;
+}
+
+/** 名前の記号（両替所 A・B…）。使っていない一番前の文字（U-11） */
+export function nextLetter(used: readonly string[]): string {
+  for (let i = 0; i < 26; i++) {
+    const c = String.fromCharCode(65 + i);
+    if (!used.includes(c)) return c;
+  }
+  return String(used.length + 1);
 }
 
 export interface Comparison {

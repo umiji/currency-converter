@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardResult, looksInverted, shopResult, sortByReceived } from '../../src/core/fee';
+import { cardResult, defaultForm, isExpired, nextLetter, RECORD_TTL_MS, rateFormResult, shopResult, sortByReceived, suggestForm } from '../../src/core/fee';
 import { roundUpFriendly, suggestedPercents, tipResult, tipsFor } from '../../src/core/tip';
 
 const close = (x: number | undefined, y: number, d = 2): void => {
@@ -66,10 +66,56 @@ describe('両替所の手数料（R-FEE）', () => {
   });
 
   it('入力の向きの取り違えを見つける', () => {
-    expect(looksInverted('perFrom', 1 / 140, 150)).toBe(true);
-    expect(looksInverted('perFrom', 140, 150)).toBe(false);
-    expect(looksInverted('perTo', 140, 1 / 150)).toBe(false);
-    expect(looksInverted('perTo', 0.0071, 1 / 150)).toBe(true);
+    // 円 → 米ドル（参考 1 JPY = 1/150 USD）
+    expect(suggestForm('perTo', 150, 1 / 150)).toBeUndefined();
+    expect(suggestForm('perTo', 0.0071, 1 / 150)).toBe('perFrom');
+    // 米ドル → 円（参考 1 USD = 150 JPY）
+    expect(suggestForm('perFrom', 1 / 140, 150)).toBe('perTo');
+    expect(suggestForm('perFrom', 140, 150)).toBeUndefined();
+    expect(suggestForm('received', 0.0071, 150)).toBeUndefined();
+  });
+});
+
+describe('店頭のレートの形と記録（T-005）', () => {
+  it('100 単位の形を 1 単位の形と同じ結果にする', () => {
+    // 韓国の店頭の「100 円 = 900 ウォン」は「1 円 = 9 ウォン」と同じ
+    expect(rateFormResult(10000, 9.2, 'per100From', 900)!.received).toBeCloseTo(90000, 6);
+    expect(rateFormResult(10000, 9.2, 'perFrom', 9)!.received).toBeCloseTo(90000, 6);
+    // ウォン → 円で「100 円 = 1,100 ウォン」は「1 円 = 11 ウォン」と同じ
+    expect(rateFormResult(9000, 0.11, 'per100To', 1100)!.received).toBeCloseTo(818.18, 1);
+    expect(rateFormResult(9000, 0.11, 'perTo', 11)!.received).toBeCloseTo(818.18, 1);
+  });
+
+  it('AC-08・AC-09 の結果を新しい形でも保つ', () => {
+    expect(rateFormResult(100, 150, 'perFrom', 140)!.lossPercent).toBeCloseTo(6.6667, 3);
+    expect(rateFormResult(100, 150, 'received', 14000)!.lossPercent).toBeCloseTo(6.6667, 3);
+  });
+
+  it('100 単位の値を 1 単位の形で入れたら、100 単位の形を勧める', () => {
+    expect(suggestForm('perFrom', 900, 9.2)).toBe('per100From');
+    expect(suggestForm('per100From', 900, 9.2)).toBeUndefined();
+  });
+
+  it('1 に近い組（ユーロと米ドル）では、逆向きを勧めない', () => {
+    expect(suggestForm('perFrom', 0.92, 1.08)).toBeUndefined();
+  });
+
+  it('既定の形は「1 外貨 = いくら自国通貨」', () => {
+    expect(defaultForm('JPY', 'USD', 'JPY')).toBe('perTo');
+    expect(defaultForm('USD', 'JPY', 'JPY')).toBe('perFrom');
+    expect(defaultForm('EUR', 'USD', 'JPY')).toBe('perTo');
+  });
+
+  it('名前の記号は、使っていない一番前の文字', () => {
+    expect(nextLetter([])).toBe('A');
+    expect(nextLetter(['A', 'B'])).toBe('C');
+    expect(nextLetter(['A', 'C'])).toBe('B');
+  });
+
+  it('記録は 7 日で期限切れになる', () => {
+    const now = Date.UTC(2026, 10, 28);
+    expect(isExpired(now - RECORD_TTL_MS + 1000, now)).toBe(false);
+    expect(isExpired(now - RECORD_TTL_MS - 1000, now)).toBe(true);
   });
 });
 

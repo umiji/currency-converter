@@ -483,18 +483,6 @@ button {
   text-align: end;
 }
 
-.inline-rate {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-headline);
-}
-
-.inline-rate .input {
-  flex: 1;
-  text-align: end;
-}
-
 .segmented {
   display: grid;
   grid-auto-columns: 1fr;
@@ -517,8 +505,9 @@ button {
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--color-surface-raised);
+  background: var(--color-segment-selected);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-weight: 600;
 }
 
 .segmented button:disabled {
@@ -799,4 +788,414 @@ dialog.alert {
   width: 14px;
   height: 14px;
   vertical-align: -2px;
+}
+
+/* ---------- 両替のタブ（T-005） ---------- */
+.fx-rateline {
+  margin: var(--space-2) var(--space-1) 0;
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+/* 1 対 1 の換算の 2 段。入れ替えのボタンを 2 段の境目に重ねる */
+.fx {
+  position: relative;
+  overflow: visible;
+}
+
+.fx__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 76px;
+  padding: var(--space-2) var(--space-4);
+}
+
+.fx__row + .fx__row {
+  border-block-start: 0.5px solid var(--color-separator);
+}
+
+.fx__field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fx__label {
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.fx__input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.fx__input:focus-visible {
+  outline: none;
+}
+
+.fx__field:focus-within .fx__label {
+  color: var(--color-accent);
+}
+
+.fx__input::placeholder,
+.rate-field__input::placeholder,
+.name-row__input::placeholder {
+  color: var(--color-label-tertiary);
+  opacity: 0.7;
+}
+
+.fx__currency {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3) 0 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  font-size: var(--font-headline);
+  font-weight: 600;
+}
+
+.fx__currency svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-label-secondary);
+}
+
+.fx__symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-fill-strong);
+  font-size: var(--font-footnote);
+}
+
+.fx__swap {
+  position: absolute;
+  inset-block-start: calc(50% - 20px);
+  inset-inline-end: 132px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 3px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  color: var(--color-accent);
+}
+
+.fx__swap svg {
+  width: 18px;
+  height: 18px;
+}
+
+.fx__swap:active {
+  transform: rotate(180deg);
+  transition: transform 0.2s ease-out;
+}
+
+/* 両替所の一覧の行 */
+.shop-row {
+  min-height: 64px;
+  padding-inline-end: var(--space-3);
+}
+
+.shop-row__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--font-body);
+}
+
+.shop-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shop-row__result {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.shop-row__amount {
+  font-size: var(--font-headline);
+  font-weight: 600;
+}
+
+.shop-row__pct {
+  font-size: var(--font-footnote);
+}
+
+.shop-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #000000;
+  font-size: var(--font-subhead);
+  font-weight: 700;
+}
+
+.shop-badge--0 { background: var(--color-shop-0); }
+.shop-badge--1 { background: var(--color-shop-1); }
+.shop-badge--2 { background: var(--color-shop-2); }
+.shop-badge--3 { background: var(--color-shop-3); }
+.shop-badge--4 { background: var(--color-shop-4); }
+.shop-badge--5 { background: var(--color-shop-5); }
+
+.shop-badge--card {
+  background: var(--color-fill-strong);
+  color: var(--color-label);
+}
+
+.shop-badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+.chevron {
+  display: inline-grid;
+  flex: none;
+  color: var(--color-label-tertiary);
+}
+
+.chevron--blank {
+  width: 14px;
+}
+
+.chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tag--good {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: var(--color-good);
+}
+
+.plus-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.plus-badge svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+
+.empty-row {
+  min-height: 64px;
+}
+
+.empty-row__title {
+  color: var(--color-accent);
+  font-size: var(--font-body);
+}
+
+.add-row--danger {
+  justify-content: center;
+  color: var(--color-bad);
+}
+
+/* 左にスワイプして削除 */
+.swipe {
+  position: relative;
+  overflow: hidden;
+}
+
+.swipe__delete {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 88px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: var(--color-danger-fill);
+  color: #ffffff;
+  font-size: var(--font-footnote);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.swipe__front {
+  position: relative;
+  background: var(--color-surface);
+  touch-action: pan-y;
+  transition: transform 0.2s ease-out;
+}
+
+/* 入力の板 */
+.sheet__head--form {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding-inline: var(--space-1);
+}
+
+.sheet__head--form .sheet__title {
+  text-align: center;
+}
+
+.sheet__head--form .text-btn:first-child {
+  justify-self: start;
+}
+
+.sheet__head--form .text-btn:last-child {
+  justify-self: end;
+}
+
+.text-btn--strong {
+  font-weight: 700;
+}
+
+.text-btn:disabled {
+  color: var(--color-label-tertiary);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+}
+
+.preview__label {
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.preview__amount {
+  font-size: var(--font-hero);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.preview__diff {
+  font-size: var(--font-subhead);
+}
+
+.rate-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 60px;
+  padding: 0 var(--space-4);
+}
+
+.rate-field__affix {
+  flex: none;
+  color: var(--color-label-secondary);
+  font-size: var(--font-headline);
+}
+
+.rate-field__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--font-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.rate-field__input:focus-visible,
+.name-row__input:focus-visible {
+  outline: none;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border-block-start: 0.5px solid var(--color-separator);
+  font-size: var(--font-body);
+}
+
+/* iOS の選択のボタン（文字＋上下の矢印）。端末の選択の一覧は、そのまま端末の標準のものを使う */
+.form-row__picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-label-secondary);
+}
+
+.form-row__select {
+  min-height: var(--tap-min);
+  padding: 0 22px 0 var(--space-1);
+  border: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: inherit;
+  font-size: var(--font-body);
+  text-align: end;
+  text-align-last: end;
+}
+
+.form-row__picker svg {
+  position: absolute;
+  inset-inline-end: 0;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-4);
+}
+
+.name-row__input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--font-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe__front,
+  .fx__swap:active {
+    transition: none;
+  }
 }

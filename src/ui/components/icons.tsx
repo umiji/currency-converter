@@ -98,3 +98,24 @@ export const IconLock = (p: IconProps): ReactElement => (
     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
   </Svg>
 );
+export const IconChevronRight = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <path d="m9 5 7 7-7 7" />
+  </Svg>
+);
+export const IconChevronDown = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Svg>
+);
+export const IconCard = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+    <path d="M2.5 10h19M6 15h4" />
+  </Svg>
+);
+export const IconUpDown = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <path d="m8 9 4-4 4 4M8 15l4 4 4-4" />
+  </Svg>
+);

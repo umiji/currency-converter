@@ -1,24 +1,44 @@
-// 両替のタブ（R-FEE、設計書 9.3・9.4 節）。比べる相手を並べ、受け取れる額の多い順に出す。
-import { useEffect, useState, type ReactElement } from 'react';
+// 両替のタブ（R-FEE、T-005。docs/exchange-tab-redesign.md）。
+// 上は見慣れた 1 対 1 の換算。下は両替所の記録の一覧（iOS の角の丸い一覧）で、受取額の多い順に並べる。
+// 記録の追加と編集は、下から出る板（ShopSheet）で行う。
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { useApp } from '../../state/AppContext';
 import { load, save } from '../../platform/storage';
 import { validateFee, type FeeState, type ShopEntry } from '../../state/settings';
 import { crossRate } from '../../core/rates';
-import { cardResult, looksInverted, shopResult, sortByReceived, type Comparison, type FeeResult } from '../../core/fee';
-import { formatMoney, formatPercent, formatRate } from '../../core/format';
+import { cardResult, isExpired, rateFormResult, type FeeResult } from '../../core/fee';
+import { formatAmount, formatMoney, formatPercent, formatRate } from '../../core/format';
 import { parseKeypadNumber, parsePastedNumber } from '../../core/parse';
 import { CurrencyPicker } from '../components/CurrencyPicker';
-import { IconMinusCircle, IconPlus, IconSwap } from '../components/icons';
+import { IconCard, IconChevronDown, IconChevronRight, IconConvert, IconPlus } from '../components/icons';
 import { formatTime } from '../components/StatusChip';
+import { badgeTone, formAffixes, ShopSheet, signedPercent } from './ShopSheet';
 
 export function readNumber(text: string, locale: string): number | undefined {
   if (text.trim() === '') return undefined;
   return parseKeypadNumber(text, locale) ?? parsePastedNumber(text, locale);
 }
 
-let idSeq = 0;
-const newId = (): string => `s${Date.now().toString(36)}${(idSeq++).toString(36)}`;
+type SheetTarget = { kind: 'add' } | { kind: 'edit'; id: string };
+
+interface Row {
+  key: string;
+  shop?: ShopEntry;
+  result?: FeeResult;
+}
+
+/** 通貨の記号（¥・$ など）。記号が無い通貨は undefined */
+function currencySymbol(code: string, locale: string): string | undefined {
+  try {
+    const part = new Intl.NumberFormat(locale, { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' })
+      .formatToParts(0)
+      .find((p) => p.type === 'currency')?.value;
+    return part && part !== code ? part : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export function FeeTab(): ReactElement {
   const { t, locale } = useI18n();
@@ -26,15 +46,21 @@ export function FeeTab(): ReactElement {
   const [state, setState] = useState<FeeState>(() => ({
     from: settings.home,
     to: converter.codes.find((c) => c !== settings.home) ?? 'USD',
+    base: 'give',
     give: '',
-    shops: [{ id: newId(), name: '', mode: 'perFrom', value: '' }],
+    receive: '',
+    shops: [],
   }));
   const [loaded, setLoaded] = useState(false);
   const [picking, setPicking] = useState<'from' | 'to' | null>(null);
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const [sheetKey, setSheetKey] = useState(0);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     void load('fee', validateFee).then((s) => {
-      if (s) setState(s.shops.length > 0 ? s : { ...s, shops: [{ id: newId(), name: '', mode: 'perFrom', value: '' }] });
+      // 7 日を過ぎた記録は、読み込んだときに消す（U-14）
+      if (s) setState({ ...s, shops: s.shops.filter((x) => !isExpired(x.savedAt, Date.now())) });
       setLoaded(true);
     });
   }, []);
@@ -42,166 +68,193 @@ export function FeeTab(): ReactElement {
     if (loaded) void save('fee', state);
   }, [state, loaded]);
 
+  const { from, to } = state;
   const table = rates.stored?.payload.rates;
-  const ref = table ? crossRate(table, state.from, state.to) : undefined;
-  const give = readNumber(state.give, locale);
+  const ref = table ? crossRate(table, from, to) : undefined;
 
-  const updateShop = (id: string, patch: Partial<ShopEntry>): void =>
-    setState((s) => ({ ...s, shops: s.shops.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+  // どちらの欄を基準にしているかで、もう一方を計算する（D2）
+  const typedGive = readNumber(state.give, locale);
+  const typedReceive = readNumber(state.receive, locale);
+  const give = state.base === 'give' ? typedGive : typedReceive !== undefined && ref !== undefined ? typedReceive / ref : undefined;
+  const receive = give !== undefined && ref !== undefined ? give * ref : undefined;
+  const giveText = state.base === 'give' ? state.give : give !== undefined ? formatAmount(give, from, locale) : '';
+  const receiveText = state.base === 'receive' ? state.receive : receive !== undefined ? formatAmount(receive, to, locale) : '';
 
-  const results: Comparison[] = [];
-  const perShop = new Map<string, FeeResult | undefined>();
-  state.shops.forEach((shop, i) => {
+  // この通貨の組（向きを含む）の記録だけを出す（U-13）
+  const pairShops = state.shops.filter((s) => s.from === from && s.to === to && !isExpired(s.savedAt, now));
+  const rows: Row[] = pairShops.map((shop) => {
     const v = readNumber(shop.value, locale);
-    const r = give !== undefined && ref !== undefined && v !== undefined ? shopResult(give, ref, shop.mode, v) : undefined;
-    perShop.set(shop.id, r);
-    if (r) results.push({ id: shop.id, label: shop.name || t('fee.shopDefault', { n: i + 1 }), result: r });
+    const result = give !== undefined && ref !== undefined && v !== undefined ? rateFormResult(give, ref, shop.form, v) : undefined;
+    return { key: shop.id, shop, result };
   });
-  const showCard = entitlements.isEnabled('fee.cardComparison') && state.from === settings.home && settings.cardFee >= 0;
-  const card = showCard && give !== undefined && ref !== undefined ? cardResult(give, ref, settings.cardFee) : undefined;
-  if (card) results.push({ id: 'card', label: t('fee.card', { pct: formatPercent(settings.cardFee, locale, 1) }), result: card });
-  const sorted = sortByReceived(results);
-  const bestId = sorted.length > 1 ? sorted[0]!.id : undefined;
-  const canAdd = state.shops.length < Math.min(20, entitlements.limit('fee.maxComparisons'));
+  const showCard = entitlements.isEnabled('fee.cardComparison') && from === settings.home && settings.cardFee >= 0;
+  if (showCard && pairShops.length > 0) {
+    rows.push({ key: 'card', result: give !== undefined && ref !== undefined ? cardResult(give, ref, settings.cardFee) : undefined });
+  }
+  // 受取額の多い順（R-FEE-06）。まだ計算できない行は後ろに、元の順で
+  const sorted = [...rows].sort((a, b) => (b.result?.received ?? -Infinity) - (a.result?.received ?? -Infinity));
+  const withResult = sorted.filter((r) => r.result);
+  const bestKey = withResult.length > 1 ? withResult[0]!.key : undefined;
+  const canAdd = pairShops.length < Math.min(20, entitlements.limit('fee.maxComparisons'));
 
-  const money = (v: number, code: string): string => formatMoney(v, code, locale);
-  const homeValue = (v: number, code: string): string | undefined => {
-    if (!table || code === settings.home) return undefined;
-    const r = crossRate(table, code, settings.home);
-    return r === undefined ? undefined : money(v * r, settings.home);
+  const editing = sheet?.kind === 'edit' ? state.shops.find((s) => s.id === sheet.id) : undefined;
+  const openSheet = (target: SheetTarget): void => {
+    setSheetKey((k) => k + 1);
+    setSheet(target);
+  };
+  const saveShop = (entry: ShopEntry): void => {
+    setState((s) => ({ ...s, shops: s.shops.some((x) => x.id === entry.id) ? s.shops.map((x) => (x.id === entry.id ? entry : x)) : [...s.shops, entry] }));
+    setSheet(null);
+  };
+  const deleteShop = (id: string): void => {
+    setState((s) => ({ ...s, shops: s.shops.filter((x) => x.id !== id) }));
+    setSheet(null);
+  };
+
+  const rateLine =
+    ref !== undefined && rates.stored
+      ? t('fee.rateLine', { from, to, rate: formatRate(ref, locale), time: formatTime(rates.stored.payload.dataAt, locale, now) })
+      : undefined;
+
+  const currencyButton = (code: string, which: 'from' | 'to'): ReactNode => {
+    const symbol = currencySymbol(code, locale);
+    return (
+      <button type="button" className="fx__currency" onClick={() => setPicking(which)}>
+        <span className="fx__symbol" aria-hidden>
+          {symbol ?? code.slice(0, 1)}
+        </span>
+        {code}
+        <IconChevronDown />
+      </button>
+    );
   };
 
   return (
     <div className="content">
-      <div className="pair" style={{ marginBlock: 'var(--space-3)' }}>
-        <button type="button" className="pair__btn" onClick={() => setPicking('from')}>
-          {state.from}
-        </button>
-        <button type="button" className="icon-btn" aria-label={t('fee.swap')} onClick={() => setState((s) => ({ ...s, from: s.to, to: s.from }))}>
-          <IconSwap />
-        </button>
-        <button type="button" className="pair__btn" onClick={() => setPicking('to')}>
-          {state.to}
-        </button>
-      </div>
+      {rateLine && <p className="fx-rateline num">{rateLine}</p>}
 
-      <div className="card">
-        <div className="field">
-          <label htmlFor="fee-give">
-            {t('fee.give')}（{state.from}）
+      <div className="card fx">
+        <div className="fx__row">
+          <label className="fx__field">
+            <span className="fx__label">{t('fee.give')}</span>
+            <input
+              className="fx__input num"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0"
+              value={giveText}
+              onChange={(e) => setState((s) => ({ ...s, base: 'give', give: e.target.value.slice(0, 20) }))}
+            />
           </label>
-          <input id="fee-give" className="input input--big" inputMode="decimal" autoComplete="off" value={state.give} onChange={(e) => setState((s) => ({ ...s, give: e.target.value.slice(0, 20) }))} />
+          {currencyButton(from, 'from')}
         </div>
-        {give !== undefined && ref !== undefined && (
-          <p className="note">
-            {t('fee.reference')}: <strong className="num">{money(give * ref, state.to)}</strong>（1 {state.from} = {formatRate(ref, locale)} {state.to}）
-          </p>
-        )}
+        <div className="fx__row">
+          <label className="fx__field">
+            <span className="fx__label">{t('fee.reference')}</span>
+            <input
+              className="fx__input num"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0"
+              value={receiveText}
+              onChange={(e) => setState((s) => ({ ...s, base: 'receive', receive: e.target.value.slice(0, 20) }))}
+            />
+          </label>
+          {currencyButton(to, 'to')}
+        </div>
+        <button type="button" className="fx__swap" aria-label={t('fee.swap')} onClick={() => setState((s) => ({ ...s, from: s.to, to: s.from }))}>
+          <IconConvert />
+        </button>
       </div>
 
-      {state.shops.map((shop, i) => {
-        const v = readNumber(shop.value, locale);
-        const inverted = ref !== undefined && v !== undefined && looksInverted(shop.mode, v, ref);
-        const r = perShop.get(shop.id);
-        return (
-          <section key={shop.id} className="card" aria-label={shop.name || t('fee.shopDefault', { n: i + 1 })}>
-            <div className="field">
-              <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-                <input
-                  className="input"
-                  aria-label={t('fee.shopName')}
-                  placeholder={t('fee.shopDefault', { n: i + 1 })}
-                  value={shop.name}
-                  maxLength={40}
-                  onChange={(e) => updateShop(shop.id, { name: e.target.value })}
-                />
-                {state.shops.length > 1 && (
-                  <button type="button" className="danger-btn" aria-label={t('common.remove', { name: shop.name || t('fee.shopDefault', { n: i + 1 }) })} onClick={() => setState((s) => ({ ...s, shops: s.shops.filter((x) => x.id !== shop.id) }))}>
-                    <IconMinusCircle />
-                  </button>
-                )}
-              </div>
-              <div className="segmented" role="group" aria-label={t('fee.shopRate')}>
-                {(['perFrom', 'perTo', 'received'] as const).map((m) => (
-                  <button key={m} type="button" aria-pressed={shop.mode === m} onClick={() => updateShop(shop.id, { mode: m })}>
-                    {t(`fee.mode.${m}`, { from: state.from, to: state.to })}
-                  </button>
-                ))}
-              </div>
-              <div className="inline-rate">
-                {shop.mode === 'perFrom' && <span>1 {state.from} =</span>}
-                {shop.mode === 'perTo' && <span>1 {state.to} =</span>}
-                <input
-                  className="input"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  aria-label={t('fee.shopRate')}
-                  value={shop.value}
-                  onChange={(e) => updateShop(shop.id, { value: e.target.value.slice(0, 20) })}
-                />
-                <span>{shop.mode === 'perFrom' ? state.to : shop.mode === 'perTo' ? state.from : state.to}</span>
-              </div>
-              {inverted && (
-                <p className="warn" role="alert">
-                  {t('fee.inverted')}{' '}
-                  <button type="button" className="text-btn" onClick={() => updateShop(shop.id, { value: formatRate(1 / v!, locale) })}>
-                    {t('fee.fixInverted')}
-                  </button>
-                </p>
-              )}
-            </div>
-            {r && (
-              <div className="card__pad" style={{ paddingBlockStart: 0 }}>
-                <dl className="result-grid">
-                  <dt>{t('fee.receive')}</dt>
-                  <dd data-testid={`fee-received-${i}`}>{money(r.received, state.to)}</dd>
-                  <dt>{t('fee.loss')}</dt>
-                  <dd>
-                    {money(r.loss, state.to)}
-                    {homeValue(r.loss, state.to) && <div className="note" style={{ margin: 0 }}>{homeValue(r.loss, state.to)}</div>}
-                  </dd>
-                </dl>
-                <p className={`hero ${r.lossPercent > 0 ? 'bad' : 'good'}`} style={{ fontSize: 'var(--font-title)' }} data-testid={`fee-pct-${i}`}>
-                  {r.lossPercent > 0 ? t('fee.worse', { pct: formatPercent(r.lossPercent, locale) }) : t('fee.better', { pct: formatPercent(Math.abs(r.lossPercent), locale) })}
-                </p>
-              </div>
-            )}
-          </section>
-        );
-      })}
-
-      {canAdd && (
-        <div className="card">
-          <button type="button" className="add-row" onClick={() => setState((s) => ({ ...s, shops: [...s.shops, { id: newId(), name: '', mode: 'perFrom', value: '' }] }))}>
-            <IconPlus /> {t('fee.addShop')}
-          </button>
-        </div>
-      )}
-
-      {sorted.length > 0 && (
+      <h2 className="section-title">{t('fee.compareTitle')}</h2>
+      {pairShops.length === 0 ? (
         <>
-          <h3 className="section-title">{t('fee.compare')}</h3>
-          <ol className="list card" data-testid="fee-compare">
-            {sorted.map((c) => (
-              <li key={c.id} className="row">
-                <span className="row__main">
-                  <span className="row__code">
-                    {c.label} {c.id === bestId && <span className="tag">{t('fee.best')}</span>}
-                  </span>
-                  <span className="row__name">{formatPercent(c.result.lossPercent, locale)}</span>
-                </span>
-                <span className="row__amount" style={{ fontSize: 'var(--font-headline)' }}>
-                  {money(c.result.received, state.to)}
-                </span>
+          <div className="card">
+            <button type="button" className="row row--button empty-row" onClick={() => openSheet({ kind: 'add' })}>
+              <span className="plus-badge" aria-hidden>
+                <IconPlus />
+              </span>
+              <span className="row__main">
+                <span className="empty-row__title">{t('fee.emptyTitle')}</span>
+                <span className="row__name">{t('fee.emptySub')}</span>
+              </span>
+            </button>
+          </div>
+          <p className="note">{t('fee.emptyHelp')}</p>
+        </>
+      ) : (
+        <>
+          <ul className="list card" data-testid="fee-compare">
+            {sorted.map((row, i) => (
+              <li key={row.key}>
+                {row.shop ? (
+                  <SwipeRow deleteLabel={t('common.remove', { name: row.shop.name || t('fee.shopDefault', { n: row.shop.letter }) })} onDelete={() => deleteShop(row.shop!.id)} onOpen={() => openSheet({ kind: 'edit', id: row.shop!.id })}>
+                    <span className={`shop-badge shop-badge--${badgeTone(row.shop.letter)}`} aria-hidden>
+                      {row.shop.letter}
+                    </span>
+                    <span className="row__main">
+                      <span className="shop-row__title">
+                        <span className="shop-row__name">{row.shop.name || t('fee.shopDefault', { n: row.shop.letter })}</span>
+                        {row.key === bestKey && <span className="tag tag--good">{t('fee.best')}</span>}
+                      </span>
+                      <span className="row__name num">{describeRate(row.shop, locale, t('fee.form.received', { from, to }))}</span>
+                    </span>
+                    <ResultCell result={row.result} to={to} locale={locale} testId={`fee-row-${i}`} dash={t('common.dash')} />
+                    <span className="chevron" aria-hidden>
+                      <IconChevronRight />
+                    </span>
+                  </SwipeRow>
+                ) : (
+                  <div className="row shop-row">
+                    <span className="shop-badge shop-badge--card" aria-hidden>
+                      <IconCard />
+                    </span>
+                    <span className="row__main">
+                      <span className="shop-row__title">
+                        <span className="shop-row__name">{t('fee.card')}</span>
+                        {row.key === bestKey && <span className="tag tag--good">{t('fee.best')}</span>}
+                      </span>
+                      <span className="row__name">{t('fee.cardSub', { pct: formatPercent(settings.cardFee, locale, 1) })}</span>
+                    </span>
+                    <ResultCell result={row.result} to={to} locale={locale} testId={`fee-row-${i}`} dash={t('common.dash')} />
+                    {/* 押せる行の矢印と同じ幅を空け、金額の右端を揃える */}
+                    <span className="chevron chevron--blank" aria-hidden />
+                  </div>
+                )}
               </li>
             ))}
-          </ol>
+            {canAdd && (
+              <li>
+                <button type="button" className="add-row" onClick={() => openSheet({ kind: 'add' })}>
+                  <span className="plus-badge" aria-hidden>
+                    <IconPlus />
+                  </span>
+                  {t('fee.addShop')}
+                </button>
+              </li>
+            )}
+          </ul>
+          <p className="note">{t('fee.footer')}</p>
         </>
       )}
-      {!showCard && <p className="note">{t('fee.cardOnlyHome')}</p>}
-      {showCard && <p className="note">{t('fee.cardNote')}</p>}
-      {rates.stored && <p className="note">{t('fee.disclaimer', { time: formatTime(rates.stored.payload.dataAt, locale, Date.now()) })}</p>}
+      {!showCard && entitlements.isEnabled('fee.cardComparison') && pairShops.length > 0 && <p className="note">{t('fee.cardOnlyHome')}</p>}
+      <p className="note">{t('fee.disclaimer')}</p>
 
+      <ShopSheet
+        key={sheetKey}
+        open={sheet !== null}
+        from={from}
+        to={to}
+        home={settings.home}
+        refRate={ref}
+        give={give}
+        entry={editing}
+        usedLetters={pairShops.map((s) => s.letter)}
+        onSave={saveShop}
+        onDelete={deleteShop}
+        onClose={() => setSheet(null)}
+      />
       <CurrencyPicker
         open={picking !== null}
         title={t('picker.title')}
@@ -211,8 +264,112 @@ export function FeeTab(): ReactElement {
           setPicking(null);
         }}
         recent={converter.codes}
-        existing={[state.from, state.to]}
+        existing={[from, to]}
       />
+    </div>
+  );
+}
+
+/** 一覧の行の下の灰色の文字（店頭のレート） */
+function describeRate(shop: ShopEntry, locale: string, receivedLabel: string): string {
+  const v = readNumber(shop.value, locale);
+  if (v === undefined) return shop.value;
+  if (shop.form === 'received') return `${receivedLabel}: ${formatMoney(v, shop.to, locale)}`;
+  const { prefix, suffix } = formAffixes(shop.form, shop.from, shop.to);
+  return `${prefix} ${formatRate(v, locale)} ${suffix}`;
+}
+
+interface ResultCellProps {
+  result: FeeResult | undefined;
+  to: string;
+  locale: string;
+  testId: string;
+  dash: string;
+}
+
+function ResultCell({ result, to, locale, testId, dash }: ResultCellProps): ReactElement {
+  if (!result) {
+    return (
+      <span className="shop-row__result" data-testid={testId}>
+        <span className="shop-row__amount">{dash}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="shop-row__result" data-testid={testId}>
+      <span className="shop-row__amount num">{formatMoney(result.received, to, locale)}</span>
+      <span className={`shop-row__pct num ${result.lossPercent > 0 ? 'bad' : 'good'}`}>{signedPercent(result.lossPercent, locale, 1)}</span>
+    </span>
+  );
+}
+
+const SWIPE_OPEN = -88;
+
+interface SwipeRowProps {
+  children: ReactNode;
+  deleteLabel: string;
+  onDelete: () => void;
+  onOpen: () => void;
+}
+
+/** 左にスワイプすると削除のボタンが出る行（iOS の一覧と同じ操作）。キーボードでは、行を押して開く板の中から削除する */
+function SwipeRow({ children, deleteLabel, onDelete, onOpen }: SwipeRowProps): ReactElement {
+  const [offset, setOffset] = useState(0);
+  const drag = useRef<{ x: number; y: number; base: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const isOpen = offset !== 0;
+
+  return (
+    <div className="swipe">
+      <button type="button" className="swipe__delete" tabIndex={isOpen ? 0 : -1} aria-hidden={!isOpen} style={{ visibility: isOpen ? 'visible' : 'hidden' }} onClick={onDelete}>
+        {deleteLabel}
+      </button>
+      <button
+        type="button"
+        className="row row--button shop-row swipe__front"
+        style={{ transform: `translateX(${offset}px)` }}
+        onPointerDown={(e) => {
+          drag.current = { x: e.clientX, y: e.clientY, base: offset, moved: false };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          const dx = e.clientX - d.x;
+          const dy = e.clientY - d.y;
+          if (!d.moved) {
+            if (Math.abs(dx) < 8) return;
+            if (Math.abs(dy) > Math.abs(dx)) {
+              drag.current = null; // 縦のスクロール
+              return;
+            }
+            d.moved = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+          setOffset(Math.min(0, Math.max(SWIPE_OPEN, d.base + dx)));
+        }}
+        onPointerUp={() => {
+          const d = drag.current;
+          drag.current = null;
+          if (d?.moved) {
+            suppressClick.current = true;
+            setOffset((o) => (o < SWIPE_OPEN / 2 ? SWIPE_OPEN : 0));
+          }
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+          setOffset(0);
+        }}
+        onClick={() => {
+          if (suppressClick.current) {
+            suppressClick.current = false;
+            return;
+          }
+          if (isOpen) setOffset(0);
+          else onOpen();
+        }}
+      >
+        {children}
+      </button>
     </div>
   );
 }

@@ -25,19 +25,19 @@ test.describe('日本語・日本の地域', () => {
   test('R-CONV-09: 換算の欄で式を入れられる', async ({ page }) => {
     await page.goto(APP);
     await page.getByTestId('row-USD').getByRole('button').click();
-    await press(page, ['1', '2', 'かける', '3']);
+    await press(page, ['1', '2', '掛ける', '3']);
     await expect(page.getByTestId('amount-JPY')).toHaveText('5,400');
   });
 
   test('通貨を国の名前で探して加え、編集で並べ替え、開き直しても順番が保たれる（AC-12c）', async ({ page }) => {
     await page.goto(APP);
-    await page.getByRole('button', { name: '通貨を加える' }).click();
+    await page.getByRole('button', { name: '通貨を追加' }).click();
     await page.getByRole('searchbox').fill('タイ');
     await page.getByRole('dialog').getByRole('button', { name: /THB/ }).click();
     await expect(page.getByTestId('row-THB')).toBeVisible();
     await page.getByRole('button', { name: '編集' }).click();
-    await page.getByRole('button', { name: 'THB を上へ' }).click();
-    await page.getByRole('button', { name: 'THB を上へ' }).click();
+    await page.getByRole('button', { name: 'THB を上に移動' }).click();
+    await page.getByRole('button', { name: 'THB を上に移動' }).click();
     await page.getByRole('button', { name: '完了' }).click();
     const order = async (): Promise<string[]> => page.locator('[data-testid^="row-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!));
     await expect.poll(order).toEqual(['row-THB', 'row-JPY', 'row-USD']);
@@ -49,45 +49,116 @@ test.describe('日本語・日本の地域', () => {
   test('AC-15a・AC-16: 電卓の括弧とパーセント、換算へ送る', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: '電卓' }).click();
-    await press(page, ['左括弧', '2', '足す', '3', '右括弧', 'かける', '4']);
+    await press(page, ['開き括弧', '2', '足す', '3', '閉じ括弧', '掛ける', '4']);
     await expect(page.getByTestId('calc-result')).toHaveText('20');
     await press(page, ['クリア', '1', '0', '0', '足す', '1', '0', 'パーセント']);
     await expect(page.getByTestId('calc-result')).toHaveText('110');
     await press(page, ['クリア', '1', '割る', '0']);
-    await expect(page.getByTestId('calc-result')).toHaveText('計算できない');
+    await expect(page.getByTestId('calc-result')).toHaveText('エラー');
     await press(page, ['クリア', '3', '0', '0', '0']);
-    await page.getByLabel('送る先').selectOption('JPY');
-    await page.getByRole('button', { name: '換算へ送る' }).click();
+    await page.getByLabel('換算する通貨').selectOption('JPY');
+    await page.getByRole('button', { name: '換算に使う' }).click();
     await expect(page.getByTestId('amount-JPY')).toContainText('3,000');
     await expect(page.getByTestId('amount-USD')).toHaveText('20.00');
   });
 
-  test('AC-08・AC-10: 両替所の手数料', async ({ page }) => {
+  test('AC-08・AC-10: 両替所の手数料（店頭の形「1 USD = 140 JPY」）', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: '両替', exact: true }).click();
-    await page.getByRole('button', { name: '向きを入れ替える（再両替）' }).click(); // USD → JPY
-    await page.getByLabel(/出す額/).fill('100');
-    await page.getByRole('textbox', { name: '両替所のレート' }).first().fill('140');
-    await expect(page.getByTestId('fee-received-0')).toContainText('14,000');
-    await expect(page.getByTestId('fee-pct-0')).toContainText('6.67% 不利');
-    await page.getByRole('textbox', { name: '両替所のレート' }).first().fill('155');
-    await expect(page.getByTestId('fee-pct-0')).toContainText('3.33% 有利');
+    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click(); // USD → JPY
+    await page.getByLabel(/両替する金額/).fill('100');
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+    await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('140');
+    await expect(sheet.getByTestId('fee-preview')).toContainText('14,000');
+    await expect(sheet.getByTestId('fee-preview-diff')).toContainText('−6.67%');
+    await sheet.getByRole('button', { name: '追加' }).click();
+    await expect(page.getByTestId('fee-row-0')).toContainText('14,000');
+    await expect(page.getByTestId('fee-row-0')).toContainText('−6.7%');
+    // 行を押して、参考レートより良い値に直す（AC-10）
+    await page.getByRole('button', { name: /両替所 A/ }).click();
+    const edit = page.getByRole('dialog', { name: '両替所を編集' });
+    await edit.getByRole('textbox', { name: '店頭のレート' }).fill('155');
+    await edit.getByRole('button', { name: '完了' }).click();
+    await expect(page.getByTestId('fee-row-0')).toContainText('+3.3%');
   });
 
-  test('両替所のレートを逆向きに入れると知らせる', async ({ page }) => {
+  test('AC-09: 受け取った金額の形でも同じ結果', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: '両替', exact: true }).click();
-    await page.getByRole('button', { name: '向きを入れ替える（再両替）' }).click();
-    await page.getByLabel(/出す額/).fill('100');
-    await page.getByRole('textbox', { name: '両替所のレート' }).first().fill('0.0071');
-    await expect(page.getByRole('alert')).toContainText('逆向き');
-    await page.getByRole('button', { name: '直す' }).click();
-    await expect(page.getByTestId('fee-received-0')).toContainText('14,08');
+    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click();
+    await page.getByLabel(/両替する金額/).fill('100');
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('表示の形').selectOption('received');
+    await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('14000');
+    await expect(sheet.getByTestId('fee-preview-diff')).toContainText('−6.67%');
+  });
+
+  test('店頭のレートを逆向きに入れると、形の切り替えを勧める', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('button', { name: '両替', exact: true }).click();
+    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click();
+    await page.getByLabel(/両替する金額/).fill('100');
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('0.0071');
+    await expect(sheet.getByRole('alert')).toContainText('1 JPY あたり');
+    await sheet.getByRole('button', { name: '切り替える' }).click();
+    await expect(sheet.getByTestId('fee-preview')).toContainText('14,08');
+  });
+
+  test('U-10〜U-13: 両替所の記録に名前が付き、多い順に並び、開き直しても残る', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('button', { name: '両替', exact: true }).click();
+    await page.getByLabel(/両替する金額/).fill('10000'); // JPY → USD
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    let sheet = page.getByRole('dialog');
+    await expect(sheet.getByText('1 USD =')).toBeVisible(); // 既定は店頭の掲示の形
+    await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('165');
+    await sheet.getByRole('textbox', { name: '両替所の名前（省略可）' }).fill('空港');
+    await sheet.getByRole('button', { name: '追加' }).click();
+    await page.getByRole('button', { name: '両替所を追加' }).click();
+    sheet = page.getByRole('dialog');
+    await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('151');
+    await sheet.getByRole('button', { name: '追加' }).click();
+    const list = page.getByTestId('fee-compare');
+    await expect(list.getByRole('listitem').first()).toContainText('両替所 B'); // 151 円のほうが多く受け取れる
+    await expect(list.getByRole('listitem').first()).toContainText('いちばんお得');
+    await expect(list).toContainText('空港');
+    // 端末の中の保存（IndexedDB）に 2 件書かれたのを確かめてから開き直す（決まった時間は待たない）
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<number>((resolve) => {
+              const req = indexedDB.open('keyval-store');
+              req.onerror = () => resolve(-1);
+              req.onsuccess = () => {
+                const get = req.result.transaction('keyval', 'readonly').objectStore('keyval').get('fee');
+                get.onerror = () => resolve(-1);
+                get.onsuccess = () => resolve((get.result as { data?: { shops?: unknown[] } } | undefined)?.data?.shops?.length ?? 0);
+              };
+            }),
+        ),
+      )
+      .toBe(2);
+    await page.reload();
+    await page.getByRole('button', { name: '両替', exact: true }).click();
+    await expect(page.getByTestId('fee-compare')).toContainText('空港');
+    // 向きを変えると、その向きの記録は出ない（U-13）
+    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click();
+    await expect(page.getByTestId('fee-compare')).toHaveCount(0);
+    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click();
+    // 板の中から削除できる
+    await page.getByRole('button', { name: /空港/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'この両替所を削除' }).click();
+    await expect(page.getByTestId('fee-compare')).not.toContainText('空港');
   });
 
   test('グラフ: 値と期間の切り替え', async ({ page }) => {
     await page.goto(APP);
-    await page.getByRole('button', { name: 'グラフ' }).click();
+    await page.getByRole('button', { name: 'チャート' }).click();
     await expect(page.getByTestId('chart-value')).not.toHaveText('―');
     await page.getByRole('button', { name: '5年' }).click();
     await expect(page.getByRole('button', { name: '5年' })).toHaveAttribute('aria-pressed', 'true');
@@ -96,7 +167,7 @@ test.describe('日本語・日本の地域', () => {
 
   test('AC-18: アクセシビリティの自動検査で、重大な違反が無い（全部のタブ）', async ({ page }) => {
     await page.goto(APP);
-    for (const tab of ['換算', 'グラフ', '両替', 'チップ', '電卓']) {
+    for (const tab of ['換算', 'チャート', '両替', 'チップ', '電卓']) {
       await page.getByRole('navigation').getByRole('button', { name: tab, exact: true }).click();
       await page.waitForTimeout(200);
       const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
@@ -109,7 +180,7 @@ test.describe('日本語・日本の地域', () => {
     const hosts = new Set<string>();
     page.on('request', (req) => hosts.add(new URL(req.url()).host));
     await page.goto(APP);
-    for (const tab of ['グラフ', '両替', 'チップ', '電卓', '換算']) {
+    for (const tab of ['チャート', '両替', 'チップ', '電卓', '換算']) {
       await page.getByRole('navigation').getByRole('button', { name: tab, exact: true }).click();
     }
     await page.waitForTimeout(500);
@@ -128,21 +199,21 @@ test.describe('現在地からの提案（Chromium）', () => {
 
   test('AC-12: タイにいると、加えるかを尋ね、一番上に加えられる。チップのタブもタイになる', async ({ page }) => {
     await page.goto(APP);
-    await page.getByRole('button', { name: '現在地から提案' }).click();
+    await page.getByRole('button', { name: '現在地の通貨を提案' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('タイ');
     await expect(page.getByTestId('row-THB')).toHaveCount(0); // 答えるまで一覧は変えない
-    await dialog.getByRole('button', { name: '一番上に加える' }).click();
+    await dialog.getByRole('button', { name: '一番上に追加' }).click();
     const first = page.locator('[data-testid^="row-"]').first();
     await expect(first).toHaveAttribute('data-testid', 'row-THB');
     await expect(page.getByTestId('row-THB')).toHaveCount(1);
     await page.getByRole('navigation').getByRole('button', { name: 'チップ' }).click();
-    await expect(page.getByRole('button', { name: /国を選ぶ: タイ/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /国を選択: タイ/ })).toBeVisible();
   });
 
   test('AC-12a: 断った国では、開き直しても尋ねない', async ({ page }) => {
     await page.goto(APP);
-    await page.getByRole('button', { name: '現在地から提案' }).click();
+    await page.getByRole('button', { name: '現在地の通貨を提案' }).click();
     await page.getByRole('dialog').getByRole('button', { name: '今はしない' }).click();
     await page.waitForTimeout(300);
     await page.reload();
@@ -152,23 +223,23 @@ test.describe('現在地からの提案（Chromium）', () => {
 
   test('対照: 許可済みで断っていなければ、開き直したときに自動で尋ねる', async ({ page }) => {
     await page.goto(APP);
-    await page.getByRole('button', { name: '現在地から提案' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: '最後に加える' }).click();
+    await page.getByRole('button', { name: '現在地の通貨を提案' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: '一番下に追加' }).click();
     await page.waitForTimeout(500);
     await page.reload();
-    await expect(page.getByRole('dialog').getByRole('button', { name: '一番上に移す' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('dialog').getByRole('button', { name: '一番上に移動' })).toBeVisible({ timeout: 5000 });
   });
 
   test('AC-12b: もう一覧にある通貨は「一番上に移すか」だけを尋ねる', async ({ page }) => {
     await page.goto(APP);
-    await page.getByRole('button', { name: '通貨を加える' }).click();
+    await page.getByRole('button', { name: '通貨を追加' }).click();
     await page.getByRole('searchbox').fill('THB');
     await page.getByRole('dialog').getByRole('button', { name: /THB/ }).click();
-    await page.getByRole('button', { name: '現在地から提案' }).click();
+    await page.getByRole('button', { name: '現在地の通貨を提案' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('button', { name: '一番上に移す' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: '一番上に加える' })).toHaveCount(0);
-    await dialog.getByRole('button', { name: '一番上に移す' }).click();
+    await expect(dialog.getByRole('button', { name: '一番上に移動' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '一番上に追加' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: '一番上に移動' }).click();
     await expect(page.getByTestId('row-THB')).toHaveCount(1);
   });
 });
@@ -180,11 +251,11 @@ test.describe('チップのデータが無い国（AC-17）', () => {
   test('アイスランドにいると「データが無い」と出て、割合を入れて計算できる', async ({ page, context }) => {
     await mockNetwork(context);
     await page.goto(APP);
-    await page.getByRole('button', { name: '現在地から提案' }).click();
+    await page.getByRole('button', { name: '現在地の通貨を提案' }).click();
     await page.getByRole('dialog').getByRole('button', { name: '今はしない' }).click();
     await page.getByRole('navigation').getByRole('button', { name: 'チップ' }).click();
     await expect(page.getByTestId('tip-nodata')).toBeVisible();
-    await page.getByLabel(/支払いの額/).fill('1000');
+    await page.getByLabel(/お会計/).fill('1000');
     await expect(page.getByTestId('tip-per-person')).toContainText('1,100');
   });
 });
@@ -234,14 +305,14 @@ test.describe('レートの状態', () => {
   test('AC-06: 25 時間前に取ったレートは「古い」と出る', async ({ page, context }) => {
     await mockNetwork(context, { fetchedAgoMs: 25 * 3600e3 });
     await page.goto(APP);
-    await expect(page.getByTestId('rate-status')).toContainText('レートが古い');
+    await expect(page.getByTestId('rate-status')).toContainText('レートが古くなっています');
   });
 
   test('AC-04: 通信できずレートが一度も取れていなければ、圏外の理由が出て、電卓は使える', async ({ page, context }) => {
     await mockNetwork(context, { ratesUnreachable: true });
     await page.goto(APP);
     await expect(page.getByText('レートがまだありません')).toBeVisible();
-    await expect(page.getByTestId('rate-status')).toHaveText('レートがありません');
+    await expect(page.getByTestId('rate-status')).toHaveText('レートを読み込めていません');
     await page.getByRole('navigation').getByRole('button', { name: '電卓' }).click();
     await press(page, ['2', '足す', '2']);
     await expect(page.getByTestId('calc-result')).toHaveText('4');
@@ -255,9 +326,9 @@ test.describe('レートの状態', () => {
     await expect(page.getByTestId('rate-status')).toHaveText('レートを取得できませんでした');
     await expect(page.getByText('レートがまだありません')).toHaveCount(0);
     fail = false;
-    await page.getByRole('button', { name: 'もう一度試す' }).click();
+    await page.getByRole('button', { name: '再試行' }).click();
     await expect(page.getByTestId('rate-status')).toContainText('時点');
-    await expect(page.getByRole('button', { name: 'もう一度試す' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '再試行' })).toHaveCount(0);
   });
 });
 
@@ -283,7 +354,7 @@ test.describe('オフライン（AC-03・AC-18、Chromium）', () => {
     await page.getByTestId('row-JPY').getByRole('button').click();
     await press(page, ['3', '0', '0']);
     await expect(page.getByTestId('amount-USD')).toHaveText('2.00');
-    for (const tab of ['グラフ', '両替', 'チップ', '電卓']) {
+    for (const tab of ['チャート', '両替', 'チップ', '電卓']) {
       await page.getByRole('navigation').getByRole('button', { name: tab, exact: true }).click();
       await expect(page.locator('h1')).toHaveText(tab);
     }
