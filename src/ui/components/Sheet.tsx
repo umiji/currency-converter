@@ -40,28 +40,48 @@ function useDialog(open: boolean, onClose: () => void): React.RefObject<HTMLDial
   return ref;
 }
 
+/** 入力の板の確定の操作。渡すと、見出しを iOS の入力の形（左にキャンセル、中央に題、右に確定）にする */
+export interface SheetConfirm {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}
+
 interface SheetProps {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   headerExtra?: ReactNode;
+  confirm?: SheetConfirm;
 }
 
-export function Sheet({ open, title, onClose, children, headerExtra }: SheetProps): ReactNode {
+export function Sheet({ open, title, onClose, children, headerExtra, confirm }: SheetProps): ReactNode {
   const ref = useDialog(open, onClose);
   const { t } = useI18n();
   return (
     <dialog ref={ref} className="sheet" aria-label={title}>
       {open && (
         <div className="sheet__inner">
-          <div className="sheet__head">
-            <h2 className="sheet__title">{title}</h2>
-            {headerExtra}
-            <button type="button" className="text-btn" onClick={onClose}>
-              {t('common.close')}
-            </button>
-          </div>
+          {confirm ? (
+            <div className="sheet__head sheet__head--form">
+              <button type="button" className="text-btn" onClick={onClose}>
+                {t('common.cancel')}
+              </button>
+              <h2 className="sheet__title">{title}</h2>
+              <button type="button" className="text-btn text-btn--strong" disabled={confirm.disabled} onClick={confirm.onClick}>
+                {confirm.label}
+              </button>
+            </div>
+          ) : (
+            <div className="sheet__head">
+              <h2 className="sheet__title">{title}</h2>
+              {headerExtra}
+              <button type="button" className="text-btn" onClick={onClose}>
+                {t('common.close')}
+              </button>
+            </div>
+          )}
           <div className="sheet__body">{children}</div>
         </div>
       )}

@@ -23,6 +23,16 @@
   --color-key-op: #e4e4ea;
   --color-overlay: rgba(0, 0, 0, 0.35);
   --color-bar: rgba(249, 249, 249, 0.86);
+  /* 切り替えのボタンの選択中（iOS の値。暗い画面でも見分けられるよう、暗い側は明るい灰色にする） */
+  --color-segment-selected: #ffffff;
+  --color-danger-fill: #e5352b;
+  /* 両替所の丸い印。黒い文字との対比が 4.5:1 以上になる明るい色を、明暗の両方で使う */
+  --color-shop-0: #0a84ff;
+  --color-shop-1: #30d158;
+  --color-shop-2: #bf5af2;
+  --color-shop-3: #ff9f0a;
+  --color-shop-4: #ff6482;
+  --color-shop-5: #64d2ff;
 
   /* 字の大きさ（iOS の段） */
   --font-large-title: 2.125rem; /* 34 */
@@ -78,5 +88,6 @@
     --color-key-op: #3a3a3c;
     --color-overlay: rgba(0, 0, 0, 0.6);
     --color-bar: rgba(22, 22, 24, 0.86);
+    --color-segment-selected: #636366;
   }
 }

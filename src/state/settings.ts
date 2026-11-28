@@ -1,5 +1,6 @@
 // 設定と、換算の一覧の状態（設計書 4.7 節）。
 import { isSupported } from '../core/currencies';
+import { RATE_FORMS, type RateForm } from '../core/fee';
 
 export interface Settings {
   lang: 'auto' | 'ja' | 'en';
@@ -57,31 +58,68 @@ export function validateConverter(raw: unknown): ConverterState | undefined {
   return { codes, active, amount };
 }
 
+/** 両替所の記録（U-10）。金額ではなくレートで持ち、金額を変えたら計算し直す（U-12） */
 export interface ShopEntry {
   id: string;
+  /** 自動で付ける記号（A・B…）。名前が空のときの表示と、丸い印に使う */
+  letter: string;
   name: string;
-  mode: 'perFrom' | 'perTo' | 'received';
+  form: RateForm;
   value: string;
+  /** 記録した通貨の組。向きも含めて同じ組のときだけ出す（U-13） */
+  from: string;
+  to: string;
+  savedAt: number;
 }
 
 export interface FeeState {
   from: string;
   to: string;
+  /** どちらの欄を基準にしているか。受取額の欄に入れたら、両替する金額を逆算する */
+  base: 'give' | 'receive';
   give: string;
+  receive: string;
   shops: ShopEntry[];
 }
 
+const RATE_FORM_SET: ReadonlySet<string> = new Set(RATE_FORMS);
+
+function isShopEntry(s: unknown): s is ShopEntry {
+  if (typeof s !== 'object' || s === null) return false;
+  const x = s as Record<string, unknown>;
+  return (
+    typeof x.id === 'string' &&
+    typeof x.letter === 'string' &&
+    x.letter.length <= 2 &&
+    typeof x.name === 'string' &&
+    typeof x.value === 'string' &&
+    typeof x.form === 'string' &&
+    RATE_FORM_SET.has(x.form) &&
+    typeof x.from === 'string' &&
+    isSupported(x.from) &&
+    typeof x.to === 'string' &&
+    isSupported(x.to) &&
+    typeof x.savedAt === 'number' &&
+    Number.isFinite(x.savedAt)
+  );
+}
+
+/** T-005 より前の形の記録（mode を持つもの）は捨てる。記録は 7 日で消える一時的なものなので、引き継がない */
 export function validateFee(raw: unknown): FeeState | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
   if (typeof r.from !== 'string' || !isSupported(r.from) || typeof r.to !== 'string' || !isSupported(r.to)) return undefined;
   if (typeof r.give !== 'string' || !Array.isArray(r.shops)) return undefined;
   const shops = r.shops
-    .filter((s): s is ShopEntry => {
-      if (typeof s !== 'object' || s === null) return false;
-      const x = s as Record<string, unknown>;
-      return typeof x.id === 'string' && typeof x.name === 'string' && typeof x.value === 'string' && (x.mode === 'perFrom' || x.mode === 'perTo' || x.mode === 'received');
-    })
-    .slice(0, 20);
-  return { from: r.from, to: r.to, give: r.give.slice(0, 32), shops };
+    .filter(isShopEntry)
+    .map((s) => ({ ...s, name: s.name.slice(0, 40), value: s.value.slice(0, 20) }))
+    .slice(0, 100);
+  return {
+    from: r.from,
+    to: r.to,
+    base: r.base === 'receive' ? 'receive' : 'give',
+    give: r.give.slice(0, 32),
+    receive: typeof r.receive === 'string' ? r.receive.slice(0, 32) : '',
+    shops,
+  };
 }
