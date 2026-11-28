@@ -1,6 +1,6 @@
 // 米ドル基準のレートの表から、任意の 2 通貨のレートを出す（R-CONV-02）。
 // サーバーとアプリで共通の、レートの応答の形と検証（R-RATE-02、設計書 9.1 節）。
-import { sanitizeRates } from './ratesMerge';
+import { sanitizeRates } from './ratesMerge.js';
 
 export type RateTable = Readonly<Record<string, number>>;
 export type RatesSource = 'oxr' | 'frankfurter';

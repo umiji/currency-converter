@@ -151,5 +151,8 @@
   "keypad.percent": "パーセント",
   "keypad.sign": "符号を反転",
   "keypad.openParen": "左括弧",
-  "keypad.closeParen": "右括弧"
+  "keypad.closeParen": "右括弧",
+  "status.failed": "レートを取得できませんでした",
+  "converter.fetchFailed": "レートを取得できませんでした。サーバー側の問題の可能性があります。時間を置いてもう一度お試しください。電卓とチップの習慣は使えます。",
+  "common.retry": "もう一度試す"
 }

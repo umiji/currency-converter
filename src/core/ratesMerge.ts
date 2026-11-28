@@ -1,6 +1,6 @@
 // 最新のレートの検証と合わせ方（R-RATE-02、設計書 4.3 節・DD-05・9.1 節）。
 // サーバー側の処理と試験から使う。画面や端末の機能に頼らない。
-import { isSupported } from './currencies';
+import { isSupported } from './currencies.js';
 
 export type RateMap = Record<string, number>;
 

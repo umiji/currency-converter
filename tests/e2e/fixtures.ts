@@ -11,10 +11,13 @@ export interface MockOptions {
   fetchedAgoMs?: number;
   /** /api/rates を失敗させる */
   ratesFail?: boolean;
+  /** /api/rates への通信そのものを失敗させる（圏外と同じ） */
+  ratesUnreachable?: boolean;
 }
 
 export async function mockNetwork(context: BrowserContext, opts: MockOptions = {}): Promise<void> {
   await context.route('**/api/rates', async (route) => {
+    if (opts.ratesUnreachable) return route.abort('internetdisconnected');
     if (opts.ratesFail) return route.fulfill({ status: 502, body: '{}' });
     const now = Date.now();
     const fetchedAt = now - (opts.fetchedAgoMs ?? 0);

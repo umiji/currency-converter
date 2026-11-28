@@ -1,8 +1,8 @@
 // /api/rates の中身（設計書 4.2・4.3・9.1 節、DD-04・DD-05）。
 // Web の標準の書き方（Request / Response）だけで書き、Vercel にも Cloudflare にも置けるようにする（R-PLAT-05）。
 // 置き場所ごとに違うのは、取っておく指示の見出し（cacheHeaders）だけ。
-import type { RatesPayload } from '../src/core/rates';
-import { mergeRates, parseFrankfurterLatest, parseOxr, type RateMap } from '../src/core/ratesMerge';
+import type { RatesPayload } from '../src/core/rates.js';
+import { mergeRates, parseFrankfurterLatest, parseOxr, type RateMap } from '../src/core/ratesMerge.js';
 
 export interface SharedCache {
   get(key: string): Promise<string | null>;

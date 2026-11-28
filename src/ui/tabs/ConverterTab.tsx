@@ -167,7 +167,15 @@ export function ConverterTab({ editing, footer }: { editing: boolean; footer?: R
   return (
     <>
       <div className="content content--with-keypad" onPaste={onPaste} onKeyDown={onKeyDown}>
-        {!table && rates.loaded && <p className="warn">{t('converter.noRates')}</p>}
+        {!table && rates.loaded && !rates.refreshing && rates.lastResult === 'offline' && <p className="warn">{t('converter.noRates')}</p>}
+        {!table && rates.loaded && !rates.refreshing && rates.lastResult === 'failed' && (
+          <div className="warn" role="alert">
+            <p style={{ margin: 0 }}>{t('converter.fetchFailed')}</p>
+            <button type="button" className="link-button" onClick={() => void rates.refresh()}>
+              {t('common.retry')}
+            </button>
+          </div>
+        )}
         {unverified.some((c) => converter.codes.includes(c)) && (
           <p className="note">{t('status.unverified', { codes: unverified.filter((c) => converter.codes.includes(c)).join(', ') })}</p>
         )}

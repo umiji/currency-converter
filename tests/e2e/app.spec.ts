@@ -237,13 +237,27 @@ test.describe('レートの状態', () => {
     await expect(page.getByTestId('rate-status')).toContainText('レートが古い');
   });
 
-  test('AC-04: レートが一度も取れていなければ、理由が出て、電卓は使える', async ({ page, context }) => {
-    await mockNetwork(context, { ratesFail: true });
+  test('AC-04: 通信できずレートが一度も取れていなければ、圏外の理由が出て、電卓は使える', async ({ page, context }) => {
+    await mockNetwork(context, { ratesUnreachable: true });
     await page.goto(APP);
     await expect(page.getByText('レートがまだありません')).toBeVisible();
+    await expect(page.getByTestId('rate-status')).toHaveText('レートがありません');
     await page.getByRole('navigation').getByRole('button', { name: '電卓' }).click();
     await press(page, ['2', '足す', '2']);
     await expect(page.getByTestId('calc-result')).toHaveText('4');
+  });
+
+  test('T-004: サーバーが失敗を返したら、圏外とは言わず「取得できない」と出し、もう一度試すと取れる', async ({ page, context }) => {
+    let fail = true;
+    await mockNetwork(context);
+    await context.route('**/api/rates', async (route) => (fail ? route.fulfill({ status: 500, body: '' }) : route.fallback()));
+    await page.goto(APP);
+    await expect(page.getByTestId('rate-status')).toHaveText('レートを取得できませんでした');
+    await expect(page.getByText('レートがまだありません')).toHaveCount(0);
+    fail = false;
+    await page.getByRole('button', { name: 'もう一度試す' }).click();
+    await expect(page.getByTestId('rate-status')).toContainText('時点');
+    await expect(page.getByRole('button', { name: 'もう一度試す' })).toHaveCount(0);
   });
 });
 

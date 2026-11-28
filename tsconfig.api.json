@@ -1,0 +1,12 @@
+{
+  "//": "サーバー側の処理（api/）を、Vercel と同じく Node.js の ESM の規則で検査する。拡張子の無い読み込みはここで誤りになる",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["api"]
+}
