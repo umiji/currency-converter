@@ -19,8 +19,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['apple-touch-icon.png', 'icon-192.png'],
       manifest: {
-        name: 'Travel FX',
-        short_name: 'Travel FX',
+        name: 'CurrencyConverter+',
+        short_name: 'CurrencyConverter+',
         description: 'Ad-free currency converter for travelers',
         start_url: base,
         scope: base,

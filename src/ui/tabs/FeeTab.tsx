@@ -175,7 +175,7 @@ export function FeeTab(): ReactElement {
             {sorted.map((row, i) => (
               <li key={row.key}>
                 {row.shop ? (
-                  <SwipeRow deleteLabel={t('common.remove', { name: row.shop.name || t('fee.shopDefault', { n: row.shop.letter }) })} onDelete={() => deleteShop(row.shop!.id)} onOpen={() => openSheet({ kind: 'edit', id: row.shop!.id })}>
+                  <SwipeRow deleteLabel={t('common.remove', { name: row.shop.name || t('fee.shopDefault', { n: row.shop.letter }) })} shortDeleteLabel={t('common.deleteShort')} onDelete={() => deleteShop(row.shop!.id)} onOpen={() => openSheet({ kind: 'edit', id: row.shop!.id })}>
                     <span className={`shop-badge shop-badge--${badgeTone(row.shop.letter)}`} aria-hidden>
                       {row.shop.letter}
                     </span>
@@ -294,12 +294,13 @@ const SWIPE_OPEN = -88;
 interface SwipeRowProps {
   children: ReactNode;
   deleteLabel: string;
+  shortDeleteLabel: string;
   onDelete: () => void;
   onOpen: () => void;
 }
 
 /** 左にスワイプすると削除のボタンが出る行（iOS の一覧と同じ操作）。キーボードでは、行を押して開く板の中から削除する */
-function SwipeRow({ children, deleteLabel, onDelete, onOpen }: SwipeRowProps): ReactElement {
+function SwipeRow({ children, deleteLabel, shortDeleteLabel, onDelete, onOpen }: SwipeRowProps): ReactElement {
   const [offset, setOffset] = useState(0);
   const drag = useRef<{ x: number; y: number; base: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -307,8 +308,8 @@ function SwipeRow({ children, deleteLabel, onDelete, onOpen }: SwipeRowProps): R
 
   return (
     <div className="swipe">
-      <button type="button" className="swipe__delete" tabIndex={isOpen ? 0 : -1} aria-hidden={!isOpen} style={{ visibility: isOpen ? 'visible' : 'hidden' }} onClick={onDelete}>
-        {deleteLabel}
+      <button type="button" className="swipe__delete" aria-label={deleteLabel} tabIndex={isOpen ? 0 : -1} aria-hidden={!isOpen} style={{ visibility: isOpen ? 'visible' : 'hidden' }} onClick={onDelete}>
+        {shortDeleteLabel}
       </button>
       <button
         type="button"

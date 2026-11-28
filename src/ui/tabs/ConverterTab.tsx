@@ -220,6 +220,8 @@ export function ConverterTab({ editing, footer }: { editing: boolean; footer?: R
         {rates.stored && (
           <p className="note">
             {t(rates.stored.payload.source === 'oxr' ? 'status.source.oxr' : 'status.source.frankfurter')}
+            {' · '}
+            {t('converter.copyHint')}
           </p>
         )}
         {footer}
@@ -293,7 +295,7 @@ function CurrencyRow(p: RowProps): ReactElement {
           <button type="button" className="mini-btn" aria-label={t('common.moveDown', { name: p.code })} disabled={!p.canDown} onClick={p.onDown}>
             <IconDown />
           </button>
-          <button type="button" className="handle" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`${p.code} ≡`}>
+          <button type="button" className="handle" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={t('converter.reorder', { name: p.code })}>
             <IconGrip />
           </button>
         </div>

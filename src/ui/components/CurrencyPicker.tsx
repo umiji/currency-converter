@@ -43,16 +43,17 @@ export function CurrencyPicker({ open, title, onClose, onPick, existing = [], co
 
   return (
     <Sheet open={open} title={title} onClose={onClose}>
-      <div className="field" style={{ paddingInline: 0 }}>
+      <div className="search">
         <label htmlFor="currency-search" className="sr-only">
           {t('common.search')}
         </label>
         <input
           id="currency-search"
-          className="input"
+          className="search__input"
           type="search"
           inputMode="search"
           autoComplete="off"
+          data-autofocus
           placeholder={t('picker.placeholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value.slice(0, 40))}

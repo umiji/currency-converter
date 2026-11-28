@@ -1,9 +1,9 @@
 // 下から出す画面と、確認の小窓。HTML に最初からある <dialog> で作る（操作のとどめ方・Esc で閉じるが付いてくる）。
 // 開くときに閲覧の履歴を 1 つ足し、Android の「戻る」で画面だけを閉じる（設計書 9.2 節）。
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 
-function useDialog(open: boolean, onClose: () => void): React.RefObject<HTMLDialogElement | null> {
+function useDialog(open: boolean, onClose: () => void, lightDismiss = false): React.RefObject<HTMLDialogElement | null> {
   const ref = useRef<HTMLDialogElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -29,15 +29,35 @@ function useDialog(open: boolean, onClose: () => void): React.RefObject<HTMLDial
       e.preventDefault();
       onCloseRef.current();
     };
+    let pressedOutside = false;
+    const outside = (e: PointerEvent): boolean => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    const onPointerDown = (e: PointerEvent): void => {
+      pressedOutside = lightDismiss && outside(e);
+    };
+    const onPointerUp = (e: PointerEvent): void => {
+      if (lightDismiss && pressedOutside && outside(e)) onCloseRef.current();
+      pressedOutside = false;
+    };
     window.addEventListener('popstate', onPop);
     dialog.addEventListener('cancel', onCancel);
+    if (lightDismiss) {
+      dialog.addEventListener('pointerdown', onPointerDown);
+      dialog.addEventListener('pointerup', onPointerUp);
+    }
     return () => {
       window.removeEventListener('popstate', onPop);
       dialog.removeEventListener('cancel', onCancel);
+      if (lightDismiss) {
+        dialog.removeEventListener('pointerdown', onPointerDown);
+        dialog.removeEventListener('pointerup', onPointerUp);
+      }
       if (dialog.open) dialog.close();
       if (!closedByBack && history.state === marker) history.back();
     };
-  }, [open]);
+  }, [open, lightDismiss]);
 
   return ref;
 }
@@ -59,25 +79,31 @@ interface SheetProps {
 }
 
 export function Sheet({ open, title, onClose, children, headerExtra, confirm }: SheetProps): ReactNode {
-  const ref = useDialog(open, onClose);
+  const ref = useDialog(open, onClose, !confirm);
+  const titleId = useId();
   const { t } = useI18n();
   return (
-    <dialog ref={ref} className="sheet" aria-label={title}>
+    <dialog ref={ref} className="sheet" aria-labelledby={titleId}>
       {open && (
         <div className="sheet__inner">
+          <div className="sheet__grabber" aria-hidden />
           {confirm ? (
             <div className="sheet__head sheet__head--form">
               <button type="button" className="text-btn" onClick={onClose}>
                 {t('common.cancel')}
               </button>
-              <h2 className="sheet__title">{title}</h2>
+              <h1 id={titleId} className="sheet__title">
+                {title}
+              </h1>
               <button type="button" className="text-btn text-btn--strong" disabled={confirm.disabled} onClick={confirm.onClick}>
                 {confirm.label}
               </button>
             </div>
           ) : (
             <div className="sheet__head">
-              <h2 className="sheet__title">{title}</h2>
+              <h1 id={titleId} className="sheet__title">
+                {title}
+              </h1>
               {headerExtra}
               <button type="button" className="text-btn" onClick={onClose}>
                 {t('common.close')}
@@ -107,14 +133,15 @@ interface AlertProps {
 
 export function Alert({ open, title, text, actions, onClose }: AlertProps): ReactNode {
   const ref = useDialog(open, onClose);
+  const titleId = useId();
   return (
-    <dialog ref={ref} className="alert" aria-labelledby="alert-title">
+    <dialog ref={ref} className="alert" aria-labelledby={titleId}>
       {open && (
         <>
           <div className="alert__body">
-            <h2 id="alert-title" className="alert__title">
+            <h1 id={titleId} className="alert__title">
               {title}
-            </h2>
+            </h1>
             {text && <p className="alert__text">{text}</p>}
           </div>
           <div className="alert__actions">

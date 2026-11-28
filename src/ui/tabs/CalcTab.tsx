@@ -67,17 +67,14 @@ export function CalcTab(): ReactElement {
           </div>
         </div>
         <div className="pair" style={{ marginBlock: 'var(--space-2)', flex: 'none' }}>
-          <label className="field__label" htmlFor="calc-target">
-            {t('calc.sendTo')}
-          </label>
-          <select id="calc-target" className="input" style={{ flex: 1 }} value={target} onChange={(e) => setTarget(e.target.value)}>
+          <select id="calc-target" className="input" aria-label={t('calc.sendTo')} style={{ flex: '1 1 auto', minWidth: 0, minHeight: 'var(--keypad-key)' }} value={target} onChange={(e) => setTarget(e.target.value)}>
             {converter.codes.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
           </select>
-          <button type="button" className="key key--accent" style={{ paddingInline: 'var(--space-4)', fontSize: 'var(--font-body)' }} disabled={value === undefined} onClick={send}>
+          <button type="button" className="key key--accent" style={{ flex: 'none', paddingInline: 'var(--space-4)', fontSize: 'var(--font-body)' }} disabled={value === undefined} onClick={send}>
             {t('calc.send')}
           </button>
         </div>

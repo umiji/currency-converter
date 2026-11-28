@@ -62,9 +62,20 @@ button {
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -88,6 +99,14 @@ button {
   padding-inline: calc(env(safe-area-inset-left) + var(--space-4)) calc(env(safe-area-inset-right) + var(--space-4));
   padding-block-end: var(--space-2);
   background: var(--color-bg);
+}
+
+.topbar__brand {
+  display: block;
+  color: var(--color-label-secondary);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .topbar__row {
@@ -298,7 +317,15 @@ button {
 }
 
 .row--active {
+  background: var(--color-accent-tint);
   box-shadow: inset 4px 0 0 var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  .row--active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 .row--active .row__amount {
@@ -500,8 +527,16 @@ button {
 
 .segmented button[aria-pressed='true'] {
   background: var(--color-segment-selected);
+  outline: 0.5px solid var(--color-separator);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .segmented button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 .segmented button:disabled {
@@ -515,8 +550,13 @@ button {
 }
 
 .pair__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   flex: 1;
   min-height: var(--tap-min);
+  padding-inline: var(--space-2);
   border: 0;
   border-radius: var(--radius-control);
   background: var(--color-surface);
@@ -591,6 +631,10 @@ button {
 }
 
 /* ---------- 下から出す画面・小窓 ---------- */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
 dialog.sheet {
   width: 100%;
   max-width: 600px;
@@ -599,19 +643,33 @@ dialog.sheet {
   padding: 0;
   border: 0;
   border-radius: 14px 14px 0 0;
-  background: var(--color-bg);
+  background: var(--color-sheet-bg);
   color: var(--color-label);
+}
+
+dialog.sheet .card {
+  background: var(--color-sheet-card);
 }
 
 dialog.sheet::backdrop,
 dialog.alert::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: var(--color-overlay);
 }
 
 .sheet__inner {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   height: 100%;
+}
+
+.sheet__grabber {
+  width: 36px;
+  height: 5px;
+  margin: var(--space-2) auto 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-separator);
 }
 
 .sheet__head {
@@ -779,6 +837,12 @@ dialog.alert {
   outline: none;
 }
 
+.fx__row:has(.fx__input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-card);
+}
+
 .fx__field:focus-within .fx__label {
   color: var(--color-accent);
 }
@@ -787,7 +851,6 @@ dialog.alert {
 .rate-field__input::placeholder,
 .name-row__input::placeholder {
   color: var(--color-label-tertiary);
-  opacity: 0.7;
 }
 
 .fx__currency {
@@ -823,7 +886,8 @@ dialog.alert {
 .fx__swap {
   position: absolute;
   inset-block-start: calc(50% - 20px);
-  inset-inline-end: 132px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
   display: grid;
   place-items: center;
   width: 40px;
@@ -1072,6 +1136,12 @@ dialog.alert {
   outline: none;
 }
 
+.card:has(.rate-field__input:focus-visible),
+.card:has(.name-row__input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .form-row {
   display: flex;
   align-items: center;
@@ -1175,7 +1245,7 @@ dialog.alert {
 
 .search__input {
   width: 100%;
-  min-height: 40px;
+  min-height: var(--tap-min);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-control);
@@ -1184,7 +1254,8 @@ dialog.alert {
 }
 
 .search__input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 /* 文中のリンクは、色だけでなく下線でも見分けられるようにする（WCAG 1.4.1） */
@@ -1283,10 +1354,12 @@ dialog.alert {
 }
 
 .pct-field__input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
-/* iOS の増減のボタン（角の丸い 1 つの枠を、線で 2 つに分ける） */
+/* iOS の増減のボタン（44px 以上のタップ領域を確保） */
 .ios-stepper {
   display: inline-flex;
   align-items: center;
@@ -1294,8 +1367,8 @@ dialog.alert {
 }
 
 .ios-stepper button {
-  width: 48px;
-  height: 34px;
+  min-width: 48px;
+  min-height: var(--tap-min);
   border: 0;
   border-radius: 9px;
   background: var(--color-fill);
@@ -1350,6 +1423,10 @@ dialog.alert {
 
 .switch:checked::after {
   transform: translateX(20px);
+}
+
+:dir(rtl) .switch:checked::after {
+  transform: translateX(-20px);
 }
 
 .switch:focus-visible {

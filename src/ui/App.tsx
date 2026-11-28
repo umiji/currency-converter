@@ -61,8 +61,8 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = t('app.name');
-  }, [lang, t]);
+    document.title = `${t(`tab.${tab}` as MessageKey)} | ${t('app.name')}`;
+  }, [lang, tab, t]);
 
   // 保存した設定と一覧を読む
   useEffect(() => {
@@ -199,6 +199,7 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
       <AppContext.Provider value={app}>
         <div className="app">
           <header className="topbar">
+            <span className="topbar__brand">{t('app.name')}</span>
             <div className="topbar__row">
               <h1 className="topbar__title">{t(`tab.${tab}` as MessageKey)}</h1>
               {tab === 'converter' && (
@@ -234,7 +235,7 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
             {tab === 'calc' && <CalcTab />}
           </main>
 
-          <nav className="tabbar" aria-label="tabs">
+          <nav className="tabbar" aria-label={t('nav.tabs')}>
             {visibleTabs.map(({ id, icon: Icon }) => (
               <button key={id} type="button" className="tabbar__btn" aria-current={tab === id ? 'page' : undefined} onClick={() => goTab(id)}>
                 <Icon />

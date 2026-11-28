@@ -23,6 +23,8 @@
   --color-key-op: #e4e4ea;
   --color-overlay: rgba(0, 0, 0, 0.35);
   --color-bar: rgba(249, 249, 249, 0.86);
+  --color-sheet-bg: #f2f2f7;
+  --color-sheet-card: #ffffff;
   /* 切り替えのボタンの選択中（iOS の値。暗い画面でも見分けられるよう、暗い側は明るい灰色にする） */
   --color-segment-selected: #ffffff;
   /* 色付きの文字を載せる薄い地（要否の札など） */
@@ -91,7 +93,10 @@
     --color-key-op: #3a3a3c;
     --color-overlay: rgba(0, 0, 0, 0.6);
     --color-bar: rgba(22, 22, 24, 0.86);
+    --color-sheet-bg: #1c1c1e;
+    --color-sheet-card: #2c2c2e;
     --color-segment-selected: #636366;
     --color-accent-tint: rgba(77, 163, 255, 0.18);
+    --color-danger-fill: #ff453a;
   }
 }

@@ -1,5 +1,5 @@
 // グラフのタブ（R-CHART、設計書 4.4・9.4 節）。描くのは uPlot。指の操作は自前で扱う。
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { useI18n } from '../../i18n';
@@ -8,6 +8,7 @@ import { useHistory } from '../../state/useHistory';
 import { CHART_RANGES, type ChartRange } from '../../core/entitlements';
 import { isShorterThan, sliceRange, stats, type Point } from '../../core/history';
 import { formatPercent, formatRate } from '../../core/format';
+import { CurrencyMark } from '../components/CurrencyMark';
 import { CurrencyPicker } from '../components/CurrencyPicker';
 import { IconLock, IconSwap } from '../components/icons';
 
@@ -94,6 +95,7 @@ export function ChartTab(): ReactElement {
   const [range, setRange] = useState<ChartRange>('1m');
   const [picking, setPicking] = useState<'from' | 'to' | null>(null);
   const [hover, setHover] = useState<Point>();
+  const summaryId = useId();
   const history = useHistory(from, to);
   const today = new Date().toISOString().slice(0, 10);
   const points = useMemo(() => sliceRange(history.points, range, today), [history.points, range, today]);
@@ -114,6 +116,7 @@ export function ChartTab(): ReactElement {
     <div className="content">
       <div className="pair" style={{ marginBlock: 'var(--space-3)' }}>
         <button type="button" className="pair__btn" onClick={() => setPicking('from')} aria-label={`1 ${from}`}>
+          <CurrencyMark code={from} locale={locale} className="fx__symbol" />
           1 {from}
         </button>
         <button
@@ -127,12 +130,18 @@ export function ChartTab(): ReactElement {
         >
           <IconSwap />
         </button>
-        <button type="button" className="pair__btn" onClick={() => setPicking('to')}>
+        <button type="button" className="pair__btn" onClick={() => setPicking('to')} aria-label={to}>
+          <CurrencyMark code={to} locale={locale} className="fx__symbol" />
           {to}
         </button>
       </div>
 
-      <section className="card card__pad" aria-label={summary}>
+      <section className="card card__pad" aria-describedby={summary ? summaryId : undefined}>
+        {summary && (
+          <p id={summaryId} className="sr-only">
+            {summary}
+          </p>
+        )}
         <div className="hero num" data-testid="chart-value">
           {shown ? formatRate(shown.rate, locale) : t('common.dash')}
         </div>

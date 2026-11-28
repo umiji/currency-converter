@@ -2,7 +2,7 @@
 // 置き場所に固有なのは、環境変数の読み方と、取っておく指示の見出しだけ。
 import { handleRates, upstashCache } from '../server/rates.js';
 
-const env = process.env;
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 // Vercel の Upstash 連携が作る名前と、Upstash の標準の名前の両方を受ける
 const redisUrl = env.KV_REST_API_URL ?? env.UPSTASH_REDIS_REST_URL;
 const redisToken = env.KV_REST_API_TOKEN ?? env.UPSTASH_REDIS_REST_TOKEN;

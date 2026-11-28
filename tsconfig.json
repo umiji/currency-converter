@@ -11,8 +11,7 @@
     "noUnusedParameters": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "skipLibCheck": true,
-    "types": ["vite/client", "vite-plugin-pwa/client", "node"]
+    "skipLibCheck": true
   },
   "include": ["src", "api", "server", "tests", "vite.config.ts", "playwright.config.ts"]
 }

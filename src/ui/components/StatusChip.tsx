@@ -5,10 +5,13 @@ import { isStale } from '../../core/rates';
 import type { RatesState } from '../../state/useRates';
 import { IconWarn } from './icons';
 
-export function formatTime(ms: number, locale: string, now: number): string {
+export function formatTime(ms: number, locale: string, now: number, withTz = false): string {
   const d = new Date(ms);
   const sameDay = new Date(now).toDateString() === d.toDateString();
-  return new Intl.DateTimeFormat(locale, sameDay ? { hour: '2-digit', minute: '2-digit' } : { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
+  return new Intl.DateTimeFormat(locale, {
+    ...(sameDay ? { hour: '2-digit', minute: '2-digit' } : { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    ...(withTz ? { timeZoneName: 'short' } : {}),
+  }).format(d);
 }
 
 export function StatusChip({ rates }: { rates: RatesState }): ReactElement {
@@ -26,7 +29,7 @@ export function StatusChip({ rates }: { rates: RatesState }): ReactElement {
       warn = true;
     }
   } else {
-    const time = formatTime(rates.stored.payload.dataAt, locale, now);
+    const time = formatTime(rates.stored.payload.dataAt, locale, now, true);
     if (isStale(rates.stored, now)) {
       text = t('status.stale', { time });
       cls += ' status--stale';
