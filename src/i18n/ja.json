@@ -103,6 +103,7 @@
   "fee.receive": "受取額",
   "fee.diffWorse": "市場レートより {amount} 少ない（{pct}）",
   "fee.diffBetter": "市場レートより {amount} 多い（{pct}）",
+  "fee.needAmount": "画面上部で両替する金額を入れると、受取額が表示されます。",
   "fee.diffHome": "約 {amount}",
   "fee.nameTitle": "名前",
   "fee.shopName": "両替所の名前（省略可）",

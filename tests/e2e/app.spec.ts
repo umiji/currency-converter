@@ -69,6 +69,8 @@ test.describe('日本語・日本の地域', () => {
     await page.getByLabel(/両替する金額/).fill('100');
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+    await expect(sheet.getByTestId('fee-preview')).toHaveCount(0); // レートを入れるまで受取額は出さない
+    await expect(sheet.getByRole('textbox', { name: '店頭のレート' })).toBeFocused(); // 開いたらすぐ打てる
     await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('140');
     await expect(sheet.getByTestId('fee-preview')).toContainText('14,000');
     await expect(sheet.getByTestId('fee-preview-diff')).toContainText('−6.67%');

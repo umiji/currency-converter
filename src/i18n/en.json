@@ -103,6 +103,7 @@
   "fee.receive": "You get",
   "fee.diffWorse": "{amount} less than mid-market ({pct})",
   "fee.diffBetter": "{amount} more than mid-market ({pct})",
+  "fee.needAmount": "Enter the amount you exchange at the top to see what you get.",
   "fee.diffHome": "about {amount}",
   "fee.nameTitle": "Name",
   "fee.shopName": "Exchange name (optional)",

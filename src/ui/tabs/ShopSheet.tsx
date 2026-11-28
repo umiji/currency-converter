@@ -103,24 +103,14 @@ export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLett
 
   return (
     <Sheet open={open} title={entry ? t('fee.editShop') : t('fee.addShop')} onClose={onClose} confirm={{ label: entry ? t('common.done') : t('fee.add'), onClick: save, disabled: !isValid }}>
-      <div className="card preview" aria-live="polite">
-        <span className="preview__label">{t('fee.receive')}</span>
-        <span className="preview__amount num" data-testid="fee-preview">
-          {result ? formatMoney(result.received, to, locale) : t('common.dash')}
-        </span>
-        {diff && (
-          <span className={`preview__diff ${result!.lossPercent > 0 ? 'bad' : 'good'}`} data-testid="fee-preview-diff">
-            {diff}
-          </span>
-        )}
-      </div>
-
+      {/* 最初は入力の欄だけを出す。受取額は、レートを入れてから欄の下に出す（入力の欄と誤解させない・打つ間に欄をずらさない） */}
       <h3 className="section-title">{t('fee.shopRate')}</h3>
       <div className="card">
         <label className="rate-field">
           {prefix && <span className="rate-field__affix">{prefix}</span>}
           <input
             className="rate-field__input"
+            data-autofocus
             inputMode="decimal"
             autoComplete="off"
             aria-label={t('fee.shopRate')}
@@ -147,6 +137,7 @@ export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLett
           </span>
         </label>
       </div>
+      <p className="note">{hint}</p>
       {suggestion && (
         <p className="warn" role="alert">
           {t('fee.suggest', { form: formLabel(suggestion) })}{' '}
@@ -160,7 +151,22 @@ export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLett
           {t('fee.tooGood')}
         </p>
       )}
-      <p className="note">{hint}</p>
+      <div aria-live="polite">
+        {result && (
+          <div className="card preview">
+            <span className="preview__label">{t('fee.receive')}</span>
+            <span className="preview__amount num" data-testid="fee-preview">
+              {formatMoney(result.received, to, locale)}
+            </span>
+            {diff && (
+              <span className={`preview__diff ${result.lossPercent > 0 ? 'bad' : 'good'}`} data-testid="fee-preview-diff">
+                {diff}
+              </span>
+            )}
+          </div>
+        )}
+        {!result && isValid && !suggestion && give === undefined && <p className="note">{t('fee.needAmount')}</p>}
+      </div>
 
       <h3 className="section-title">{t('fee.nameTitle')}</h3>
       <div className="card">

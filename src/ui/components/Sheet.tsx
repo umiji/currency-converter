@@ -16,6 +16,8 @@ function useDialog(open: boolean, onClose: () => void): React.RefObject<HTMLDial
       return;
     }
     if (!dialog.open) dialog.showModal();
+    // 開いたら、最初に入れてほしい欄（data-autofocus）に入力の位置を置く。無ければ <dialog> の既定（最初の押せる部品）
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     const marker = { sheet: Math.random() };
     history.pushState(marker, '');
     let closedByBack = false;
