@@ -1,7 +1,8 @@
 // 通貨を選ぶ画面。通貨コード・通貨の名前・国の名前で検索できる（R-CONV-07、設計書 9.4 節）。
 import { useMemo, useState, type ReactElement } from 'react';
 import { useI18n } from '../../i18n';
-import { currenciesOfCountry, currencyName, currencySymbol, searchCurrencies } from '../../core/currencies';
+import { currenciesOfCountry, currencyName, searchCurrencies } from '../../core/currencies';
+import { CurrencyMark } from './CurrencyMark';
 import { Sheet } from './Sheet';
 
 interface CurrencyPickerProps {
@@ -30,9 +31,7 @@ export function CurrencyPicker({ open, title, onClose, onPick, existing = [], co
   const row = (code: string): ReactElement => (
     <li key={code}>
       <button type="button" className="row row--button" onClick={() => pick(code)}>
-        <span className="badge" aria-hidden>
-          {currencySymbol(code, locale).slice(0, 3)}
-        </span>
+        <CurrencyMark code={code} locale={locale} className="badge" />
         <span className="row__main">
           <span className="row__code">{code}</span>
           <span className="row__name">{currencyName(code, lang)}</span>

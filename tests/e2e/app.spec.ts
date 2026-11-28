@@ -158,6 +158,22 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.getByTestId('fee-compare')).not.toContainText('空港');
   });
 
+  test('T-007: チップの国を名前で検索して選べる。目安の無い国も選べる', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('navigation').getByRole('button', { name: 'チップ' }).click();
+    await page.getByRole('button', { name: /国を選択/ }).click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByRole('searchbox')).toBeFocused();
+    await sheet.getByRole('searchbox').fill('ふらんす'); // ひらがなでも
+    await sheet.getByRole('button', { name: /フランス/ }).click();
+    await expect(page.getByTestId('tip-guide')).toContainText('タクシー'); // 4 場面を一度に
+    await page.getByRole('button', { name: /国を選択/ }).click();
+    await page.getByRole('dialog').getByRole('searchbox').fill('Iceland');
+    await expect(page.getByRole('dialog')).toContainText('目安なし');
+    await page.getByRole('dialog').getByRole('button', { name: /アイスランド/ }).click();
+    await expect(page.getByTestId('tip-nodata')).toBeVisible();
+  });
+
   test('グラフ: 値と期間の切り替え', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: 'チャート' }).click();

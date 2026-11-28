@@ -121,3 +121,37 @@ function normalize(s: string): string {
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
     .replace(/\s+/g, '');
 }
+
+/** すべての国（国と通貨の表にあり、名前を引ける国）を、その言語の名前の順で（T-007） */
+export function allCountries(locale: string): string[] {
+  return Object.keys(COUNTRY_CURRENCY)
+    .filter((c) => /^[A-Z]{2}$/.test(c) && countryName(c, 'en') !== c)
+    .sort((a, b) => countryName(a, locale).localeCompare(countryName(b, locale), locale));
+}
+
+/**
+ * 国の検索: 国の名前（表示の言語と英語）と、2 文字のコードで引く。大文字小文字・かなの違いは区別しない。
+ * 名前やコードが入れた文字で始まる国を先に、途中に含む国を後に並べる（「ふ」でアフガニスタンが先頭に来ないように）。
+ */
+export function searchCountries(query: string, locale: string): string[] {
+  const all = allCountries(locale);
+  const q = normalize(query);
+  if (q === '') return all;
+  const keys = (c: string): string[] => [c, countryName(c, locale), countryName(c, 'en')].map(normalize);
+  const starts = all.filter((c) => keys(c).some((h) => h.startsWith(q)));
+  const contains = all.filter((c) => !starts.includes(c) && keys(c).some((h) => h.includes(q)));
+  return [...starts, ...contains];
+}
+
+/**
+ * 通貨の印に使う国旗の国（T-008。Wise などと同じく、通貨を国旗で示す）。
+ * ユーロは EU の旗。コードの先頭 2 文字がその通貨を使う国ならその国、使う国が 1 つだけならその国。
+ * 複数の国が共同で使う通貨（XCD・XOF など）は 1 つに決められないので undefined（通貨の記号を出す）。
+ */
+export function currencyFlagCountry(code: string): string | undefined {
+  if (code === 'EUR') return 'EU';
+  const countries = countriesOfCurrency(code);
+  const head = code.slice(0, 2);
+  if (countries.includes(head)) return head;
+  return countries.length === 1 ? countries[0] : undefined;
+}

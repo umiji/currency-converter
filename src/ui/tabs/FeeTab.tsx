@@ -13,6 +13,7 @@ import { parseKeypadNumber, parsePastedNumber } from '../../core/parse';
 import { CurrencyPicker } from '../components/CurrencyPicker';
 import { IconCard, IconChevronDown, IconChevronRight, IconConvert, IconPlus } from '../components/icons';
 import { formatTime } from '../components/StatusChip';
+import { CurrencyMark } from '../components/CurrencyMark';
 import { badgeTone, formAffixes, ShopSheet, signedPercent } from './ShopSheet';
 
 export function readNumber(text: string, locale: string): number | undefined {
@@ -26,18 +27,6 @@ interface Row {
   key: string;
   shop?: ShopEntry;
   result?: FeeResult;
-}
-
-/** 通貨の記号（¥・$ など）。記号が無い通貨は undefined */
-function currencySymbol(code: string, locale: string): string | undefined {
-  try {
-    const part = new Intl.NumberFormat(locale, { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' })
-      .formatToParts(0)
-      .find((p) => p.type === 'currency')?.value;
-    return part && part !== code ? part : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 export function FeeTab(): ReactElement {
@@ -117,12 +106,9 @@ export function FeeTab(): ReactElement {
       : undefined;
 
   const currencyButton = (code: string, which: 'from' | 'to'): ReactNode => {
-    const symbol = currencySymbol(code, locale);
     return (
       <button type="button" className="fx__currency" onClick={() => setPicking(which)}>
-        <span className="fx__symbol" aria-hidden>
-          {symbol ?? code.slice(0, 1)}
-        </span>
+        <CurrencyMark code={code} locale={locale} className="fx__symbol" />
         {code}
         <IconChevronDown />
       </button>
