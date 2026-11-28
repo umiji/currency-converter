@@ -142,3 +142,16 @@ export function searchCountries(query: string, locale: string): string[] {
   const contains = all.filter((c) => !starts.includes(c) && keys(c).some((h) => h.includes(q)));
   return [...starts, ...contains];
 }
+
+/**
+ * 通貨の印に使う国旗の国（T-008。Wise などと同じく、通貨を国旗で示す）。
+ * ユーロは EU の旗。コードの先頭 2 文字がその通貨を使う国ならその国、使う国が 1 つだけならその国。
+ * 複数の国が共同で使う通貨（XCD・XOF など）は 1 つに決められないので undefined（通貨の記号を出す）。
+ */
+export function currencyFlagCountry(code: string): string | undefined {
+  if (code === 'EUR') return 'EU';
+  const countries = countriesOfCurrency(code);
+  const head = code.slice(0, 2);
+  if (countries.includes(head)) return head;
+  return countries.length === 1 ? countries[0] : undefined;
+}

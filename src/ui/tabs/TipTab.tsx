@@ -4,7 +4,8 @@ import { useState, type ReactElement } from 'react';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useApp } from '../../state/AppContext';
 import { TIP_SCENES, TIPS_CHECKED_DATE, suggestedPercents, tipResult, tipSource, tipsFor, type SceneCustom, type TipLevel, type TipScene } from '../../core/tip';
-import { countryName, currenciesOfCountry, currencySymbol, flagEmoji } from '../../core/currencies';
+import { countryName, currenciesOfCountry, flagEmoji } from '../../core/currencies';
+import { CurrencyMark } from '../components/CurrencyMark';
 import { crossRate } from '../../core/rates';
 import { formatMoney } from '../../core/format';
 import { readNumber } from './FeeTab';
@@ -147,9 +148,7 @@ export function TipTab(): ReactElement {
             />
           </label>
           <span className="fx__currency fx__currency--static">
-            <span className="fx__symbol" aria-hidden>
-              {currencySymbol(currency, locale).slice(0, 3)}
-            </span>
+            <CurrencyMark code={currency} locale={locale} className="fx__symbol" />
             {currency}
           </span>
         </div>

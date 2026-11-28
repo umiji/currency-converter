@@ -2,6 +2,8 @@
 import { StrictMode, useEffect, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
+import { polyfillCountryFlagEmojis } from 'country-flag-emoji-polyfill';
+import flagFontUrl from 'country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url';
 import './ui/tokens.css';
 import './ui/app.css';
 import { App } from './ui/App';
@@ -28,6 +30,10 @@ function Root(): ReactElement {
 
   return <App onUpdate={update} />;
 }
+
+// 国旗の絵文字を描けない環境（Windows の Chromium など）でだけ、国旗のフォントを読み込む（T-008）。
+// フォントはアプリに同梱したものを使い、外部の配信網からは読まない（AC-19）。圏外でも出るよう、オフライン用の保存の対象にも含める
+polyfillCountryFlagEmojis('Twemoji Country Flags', flagFontUrl);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

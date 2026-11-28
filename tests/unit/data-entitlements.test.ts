@@ -3,7 +3,7 @@ import tips from '../../src/data/tips.json';
 import ja from '../../src/i18n/ja.json';
 import en from '../../src/i18n/en.json';
 import { CHART_RANGES, createEntitlements, DEFAULT_POLICY, type Policy } from '../../src/core/entitlements';
-import { allCountries, CURRENCIES, currenciesOfCountry, guessHomeCurrency, initialCurrencies, searchCountries, searchCurrencies } from '../../src/core/currencies';
+import { allCountries, currencyFlagCountry, CURRENCIES, currenciesOfCountry, guessHomeCurrency, initialCurrencies, searchCountries, searchCurrencies } from '../../src/core/currencies';
 import { invert, isShorterThan, pairKey, sliceRange, stats } from '../../src/core/history';
 
 describe('通貨のデータ（R-CONV-00, 00a）', () => {
@@ -45,6 +45,14 @@ describe('通貨のデータ（R-CONV-00, 00a）', () => {
     // 名前が入れた文字で始まる国が先
     const fu = searchCountries('ふ', 'ja');
     expect(fu.indexOf('FR')).toBeLessThan(fu.indexOf('AF'));
+  });
+
+  it('通貨の印に使う国旗の国（1 つに決まらない通貨は undefined。T-008）', () => {
+    expect(currencyFlagCountry('USD')).toBe('US');
+    expect(currencyFlagCountry('JPY')).toBe('JP');
+    expect(currencyFlagCountry('CHF')).toBe('CH');
+    expect(currencyFlagCountry('EUR')).toBe('EU');
+    expect(currencyFlagCountry('XCD')).toBeUndefined(); // 東カリブの複数の国
   });
 
   it('国の一覧は、その言語の名前の順で、目安の無い国も含む', () => {

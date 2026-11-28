@@ -1409,3 +1409,14 @@ dialog.alert {
     transition: none;
   }
 }
+
+/* 国旗の印（T-008）。丸の中で国旗の絵文字を大きく出す */
+.mark--flag {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.fx__symbol.mark--flag {
+  background: transparent;
+  font-size: 1.375rem;
+}

@@ -10,10 +10,11 @@ import { convert } from '../../core/rates';
 import { decimalSeparator, formatAmount } from '../../core/format';
 import { parseKeypadNumber, parsePastedNumber } from '../../core/parse';
 import { evaluate, isExpression, toDisplayNumber } from '../../core/calc/evaluate';
-import { currencyName, currencySymbol } from '../../core/currencies';
+import { currencyName } from '../../core/currencies';
 import { copyText } from '../../platform/device';
 import { Keypad, type KeypadKey } from '../components/Keypad';
 import { CurrencyPicker } from '../components/CurrencyPicker';
+import { CurrencyMark } from '../components/CurrencyMark';
 import { IconDown, IconGrip, IconMinusCircle, IconPlus, IconUp } from '../components/icons';
 
 const OPS = new Set(['+', '−', '×', '÷', '%']);
@@ -191,7 +192,7 @@ export function ConverterTab({ editing, footer }: { editing: boolean; footer?: R
                     key={code}
                     code={code}
                     name={currencyName(code, lang)}
-                    symbol={currencySymbol(code, locale)}
+                    locale={locale}
                     shown={shown}
                     isActive={isActive}
                     isEditing={editing}
@@ -253,7 +254,7 @@ function AdSlotPlaceholder(): ReactElement | null {
 interface RowProps {
   code: string;
   name: string;
-  symbol: string;
+  locale: string;
   shown: string;
   isActive: boolean;
   isEditing: boolean;
@@ -314,9 +315,7 @@ function CurrencyRow(p: RowProps): ReactElement {
         onPointerCancel={p.onPressEnd}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <span className="badge" aria-hidden>
-          {p.symbol.slice(0, 3)}
-        </span>
+        <CurrencyMark code={p.code} locale={p.locale} className="badge" />
         <span className="row__main" aria-hidden>
           <span className="row__code">
             {p.code}

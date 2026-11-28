@@ -35,7 +35,7 @@ export default defineConfig({
       },
       workbox: {
         // アプリの本体のファイルを全部取っておく（位置の判定の部品も含む）
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: `${base}index.html`,
         navigateFallbackDenylist: [/^\/api\//],

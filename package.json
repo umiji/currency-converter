@@ -19,6 +19,7 @@
     "@dnd-kit/utilities": "3.2.2",
     "big.js": "7.0.1",
     "country-coder": "2.1.0",
+    "country-flag-emoji-polyfill": "0.1.10",
     "idb-keyval": "6.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

@@ -164,7 +164,7 @@
   "settings.location": "起動時に現在地の通貨を提案",
   "settings.locationHint": "位置情報は端末内でのみ使い、外部には送信しません",
   "settings.about": "このアプリについて",
-  "settings.aboutText": "レート: Open Exchange Rates、Frankfurter。国境データ: country-coder。チップの情報は目安です。",
+  "settings.aboutText": "レート: Open Exchange Rates、Frankfurter。国境データ: country-coder。チップの情報は目安です。国旗の絵柄: Twemoji（CC BY 4.0）。",
   "settings.version": "バージョン {version}",
   "install.title": "ホーム画面に追加すると、オフラインでも使えます",
   "install.ios": "画面下の共有ボタン（□↑）から「ホーム画面に追加」を選んでください。追加後、オンラインの状態で一度開くと、オフラインでも使えるようになります。",

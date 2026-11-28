@@ -164,7 +164,7 @@
   "settings.location": "Suggest from location when opened",
   "settings.locationHint": "Your location stays on this device and is never sent",
   "settings.about": "About",
-  "settings.aboutText": "Rates: Open Exchange Rates and Frankfurter. Borders: country-coder. Tipping info is a rough guide.",
+  "settings.aboutText": "Rates: Open Exchange Rates and Frankfurter. Borders: country-coder. Tipping info is a rough guide. Flag artwork: Twemoji (CC BY 4.0).",
   "settings.version": "Version {version}",
   "install.title": "Add to Home Screen to use offline",
   "install.ios": "Tap Share (□↑), choose \"Add to Home Screen\", then open it once while online.",
