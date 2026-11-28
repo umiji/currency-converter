@@ -1,0 +1,33 @@
+# レートの見張り（R-NFR-07、設計書 4.11・9.1 節、DD-04）。
+# 共有の保存先（Upstash）を設定するまでは 3 時間ごと。設定したら cron を '17 * * * *'（1 時間ごと）にしてよい。
+# 失敗すると、GitHub が、最後にこのファイルの実行の時刻を変えた人にメールで知らせる。
+# 外部の部品（actions）は使わず、実行環境に最初からある curl と node だけで確かめる。
+name: rates-monitor
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check /api/rates freshness
+        env:
+          RATES_URL: ${{ vars.RATES_URL }}
+          EXPECT_OXR: ${{ vars.EXPECT_OXR }}
+        run: |
+          if [ -z "$RATES_URL" ]; then
+            echo "::warning::Repository variable RATES_URL is not set (e.g. https://<your-app>.vercel.app/api/rates). Skipping."
+            exit 0
+          fi
+          curl -fsS --max-time 30 "$RATES_URL" -o rates.json
+          node -e '
+            const p = JSON.parse(require("fs").readFileSync("rates.json", "utf8"));
+            const ageH = (Date.now() - p.fetchedAt) / 3600e3;
+            console.log(`source=${p.source} fetchedAgeHours=${ageH.toFixed(2)} dataAt=${new Date(p.dataAt).toISOString()} replaced=${p.replaced.length} unverified=${p.unverified.join(",")}`);
+            if (!(ageH < 3)) { console.error("::error::rates older than 3 hours"); process.exit(1); }
+            if (process.env.EXPECT_OXR === "true" && p.source !== "oxr") { console.error("::error::serving Frankfurter fallback, Open Exchange Rates unavailable"); process.exit(1); }
+          '

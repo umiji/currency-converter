@@ -1,0 +1,57 @@
+import { test as base, expect, type BrowserContext } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const currencies = JSON.parse(readFileSync(new URL('../../src/data/currencies.json', import.meta.url), 'utf8')) as { code: string }[];
+
+export const RATES: Record<string, number> = Object.fromEntries(currencies.map((c) => [c.code, 2]));
+Object.assign(RATES, { USD: 1, JPY: 150, EUR: 0.9, THB: 35, KWD: 0.307, VND: 25400, ISK: 138 });
+
+export interface MockOptions {
+  /** サーバーが取った時刻（ミリ秒前） */
+  fetchedAgoMs?: number;
+  /** /api/rates を失敗させる */
+  ratesFail?: boolean;
+}
+
+export async function mockNetwork(context: BrowserContext, opts: MockOptions = {}): Promise<void> {
+  await context.route('**/api/rates', async (route) => {
+    if (opts.ratesFail) return route.fulfill({ status: 502, body: '{}' });
+    const now = Date.now();
+    const fetchedAt = now - (opts.fetchedAgoMs ?? 0);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ v: 1, base: 'USD', source: 'oxr', dataAt: fetchedAt - 600_000, fetchedAt, replaced: [], unverified: [], rates: RATES }),
+    });
+  });
+  await context.route('https://api.frankfurter.dev/**', async (route) => {
+    const url = new URL(route.request().url());
+    const b = url.searchParams.get('base') ?? 'EUR';
+    const q = url.searchParams.get('quotes') ?? 'USD';
+    const rows = [];
+    const start = Date.parse(url.searchParams.get('from') ?? '2021-11-28');
+    for (let i = 0; i < 1826; i += 1) {
+      const d = new Date(start + i * 86400e3).toISOString().slice(0, 10);
+      rows.push({ date: d, base: b, quote: q, rate: 100 + 50 * Math.sin(i / 90) });
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows) });
+  });
+}
+
+export const test = base.extend<{ mocked: void }>({
+  mocked: [
+    async ({ context }, use) => {
+      await mockNetwork(context);
+      await use();
+    },
+    { auto: false },
+  ],
+});
+
+export { expect };
+
+/** キーパッドのキーを順に押す */
+export async function press(page: import('@playwright/test').Page, keys: string[]): Promise<void> {
+  const pad = page.getByRole('group', { name: 'keypad' });
+  for (const k of keys) await pad.getByRole('button', { name: k, exact: true }).click();
+}

@@ -1,0 +1,638 @@
+[
+ {
+  "code": "AED",
+  "historyFrom": "1996-04-11"
+ },
+ {
+  "code": "AFN",
+  "historyFrom": "2003-01-07"
+ },
+ {
+  "code": "ALL",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "AMD",
+  "historyFrom": "1994-03-18"
+ },
+ {
+  "code": "ANG",
+  "historyFrom": "1971-12-18"
+ },
+ {
+  "code": "AOA",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "ARS",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "AUD",
+  "historyFrom": "1971-01-04"
+ },
+ {
+  "code": "AWG",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "AZN",
+  "historyFrom": "2006-01-02"
+ },
+ {
+  "code": "BAM",
+  "historyFrom": "1998-01-06"
+ },
+ {
+  "code": "BBD",
+  "historyFrom": "1993-04-13"
+ },
+ {
+  "code": "BDT",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "BHD",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "BIF",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "BMD",
+  "historyFrom": "1972-02-06"
+ },
+ {
+  "code": "BND",
+  "historyFrom": "1981-01-02"
+ },
+ {
+  "code": "BOB",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "BRL",
+  "historyFrom": "1994-07-01"
+ },
+ {
+  "code": "BSD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "BTN",
+  "historyFrom": "1974-01-01"
+ },
+ {
+  "code": "BWP",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "BYN",
+  "historyFrom": "2016-07-01"
+ },
+ {
+  "code": "BZD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "CAD",
+  "historyFrom": "1953-05-11"
+ },
+ {
+  "code": "CDF",
+  "historyFrom": "1999-04-02"
+ },
+ {
+  "code": "CHF",
+  "historyFrom": "1949-12-21"
+ },
+ {
+  "code": "CLP",
+  "historyFrom": "1982-08-09"
+ },
+ {
+  "code": "CNH",
+  "historyFrom": "2011-03-09"
+ },
+ {
+  "code": "CNY",
+  "historyFrom": "1981-01-02"
+ },
+ {
+  "code": "COP",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "CRC",
+  "historyFrom": "1983-01-01"
+ },
+ {
+  "code": "CUP",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "CVE",
+  "historyFrom": "1998-07-08"
+ },
+ {
+  "code": "CZK",
+  "historyFrom": "1991-01-01"
+ },
+ {
+  "code": "DJF",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "DKK",
+  "historyFrom": "1949-12-21"
+ },
+ {
+  "code": "DOP",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "DZD",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "EGP",
+  "historyFrom": "1994-03-24"
+ },
+ {
+  "code": "ERN",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "ETB",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "EUR",
+  "historyFrom": "1999-01-01"
+ },
+ {
+  "code": "FJD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "FKP",
+  "historyFrom": "1966-02-14"
+ },
+ {
+  "code": "GBP",
+  "historyFrom": "1949-12-21"
+ },
+ {
+  "code": "GEL",
+  "historyFrom": "1995-09-29"
+ },
+ {
+  "code": "GGP",
+  "historyFrom": "1949-12-21"
+ },
+ {
+  "code": "GHS",
+  "historyFrom": "2007-07-02"
+ },
+ {
+  "code": "GIP",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "GMD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "GNF",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "GTQ",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "GYD",
+  "historyFrom": "1993-04-13"
+ },
+ {
+  "code": "HKD",
+  "historyFrom": "1981-01-02"
+ },
+ {
+  "code": "HNL",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "HTG",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "HUF",
+  "historyFrom": "1993-06-25"
+ },
+ {
+  "code": "IDR",
+  "historyFrom": "1993-01-05"
+ },
+ {
+  "code": "ILS",
+  "historyFrom": "1996-04-11"
+ },
+ {
+  "code": "IMP",
+  "historyFrom": "1949-12-21"
+ },
+ {
+  "code": "INR",
+  "historyFrom": "1973-01-02"
+ },
+ {
+  "code": "IQD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "IRR",
+  "historyFrom": "1994-08-09"
+ },
+ {
+  "code": "ISK",
+  "historyFrom": "1980-01-02"
+ },
+ {
+  "code": "JEP",
+  "historyFrom": "1949-12-21"
+ },
+ {
+  "code": "JMD",
+  "historyFrom": "1993-04-13"
+ },
+ {
+  "code": "JOD",
+  "historyFrom": "1995-10-23"
+ },
+ {
+  "code": "JPY",
+  "historyFrom": "1969-12-01"
+ },
+ {
+  "code": "KES",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "KGS",
+  "historyFrom": "1993-11-04"
+ },
+ {
+  "code": "KHR",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "KMF",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "KPW",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "KRW",
+  "historyFrom": "1981-01-02"
+ },
+ {
+  "code": "KWD",
+  "historyFrom": "1993-11-25"
+ },
+ {
+  "code": "KYD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "KZT",
+  "historyFrom": "1993-12-16"
+ },
+ {
+  "code": "LAK",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "LBP",
+  "historyFrom": "1993-11-25"
+ },
+ {
+  "code": "LKR",
+  "historyFrom": "1973-01-02"
+ },
+ {
+  "code": "LRD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "LSL",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "LYD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "MAD",
+  "historyFrom": "1998-01-02"
+ },
+ {
+  "code": "MDL",
+  "historyFrom": "1993-12-06"
+ },
+ {
+  "code": "MGA",
+  "historyFrom": "2005-01-03"
+ },
+ {
+  "code": "MKD",
+  "historyFrom": "1993-01-01"
+ },
+ {
+  "code": "MMK",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "MNT",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "MOP",
+  "historyFrom": "1983-01-01"
+ },
+ {
+  "code": "MRU",
+  "historyFrom": "2018-01-02"
+ },
+ {
+  "code": "MUR",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "MVR",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "MWK",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "MXN",
+  "historyFrom": "1991-11-12"
+ },
+ {
+  "code": "MYR",
+  "historyFrom": "1971-01-04"
+ },
+ {
+  "code": "MZN",
+  "historyFrom": "2006-07-03"
+ },
+ {
+  "code": "NAD",
+  "historyFrom": "1999-02-01"
+ },
+ {
+  "code": "NGN",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "NIO",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "NOK",
+  "historyFrom": "1949-12-21"
+ },
+ {
+  "code": "NPR",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "NZD",
+  "historyFrom": "1971-01-04"
+ },
+ {
+  "code": "OMR",
+  "historyFrom": "1986-01-01"
+ },
+ {
+  "code": "PAB",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "PEN",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "PGK",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "PHP",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "PKR",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "PLN",
+  "historyFrom": "1995-01-03"
+ },
+ {
+  "code": "PYG",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "QAR",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "RON",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "RSD",
+  "historyFrom": "2000-01-03"
+ },
+ {
+  "code": "RUB",
+  "historyFrom": "1998-01-02"
+ },
+ {
+  "code": "RWF",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "SAR",
+  "historyFrom": "1986-06-01"
+ },
+ {
+  "code": "SBD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "SCR",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "SDG",
+  "historyFrom": "2007-04-02"
+ },
+ {
+  "code": "SEK",
+  "historyFrom": "1949-12-21"
+ },
+ {
+  "code": "SGD",
+  "historyFrom": "1981-01-02"
+ },
+ {
+  "code": "SHP",
+  "historyFrom": "1976-02-02"
+ },
+ {
+  "code": "SLE",
+  "historyFrom": "2022-07-01"
+ },
+ {
+  "code": "SOS",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "SRD",
+  "historyFrom": "2004-03-01"
+ },
+ {
+  "code": "SSP",
+  "historyFrom": "2013-01-21"
+ },
+ {
+  "code": "STN",
+  "historyFrom": "2018-01-02"
+ },
+ {
+  "code": "SVC",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "SYP",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "SZL",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "THB",
+  "historyFrom": "1981-01-02"
+ },
+ {
+  "code": "TJS",
+  "historyFrom": "2000-10-30"
+ },
+ {
+  "code": "TMT",
+  "historyFrom": "2009-01-01"
+ },
+ {
+  "code": "TND",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "TOP",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "TRY",
+  "historyFrom": "1996-04-16"
+ },
+ {
+  "code": "TTD",
+  "historyFrom": "1991-01-31"
+ },
+ {
+  "code": "TWD",
+  "historyFrom": "1981-01-02"
+ },
+ {
+  "code": "TZS",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "UAH",
+  "historyFrom": "1996-09-02"
+ },
+ {
+  "code": "UGX",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "USD",
+  "historyFrom": "1948-06-21"
+ },
+ {
+  "code": "UYU",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "UZS",
+  "historyFrom": "1994-07-01"
+ },
+ {
+  "code": "VES",
+  "historyFrom": "2018-05-29"
+ },
+ {
+  "code": "VND",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "VUV",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "WST",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "XAF",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "XCD",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "XCG",
+  "historyFrom": "2025-03-31"
+ },
+ {
+  "code": "XOF",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "XPF",
+  "historyFrom": "1999-01-04"
+ },
+ {
+  "code": "YER",
+  "historyFrom": "1998-07-07"
+ },
+ {
+  "code": "ZAR",
+  "historyFrom": "1980-01-02"
+ },
+ {
+  "code": "ZMW",
+  "historyFrom": "2013-01-02"
+ },
+ {
+  "code": "ZWG",
+  "historyFrom": "2024-09-02"
+ }
+]

@@ -1,0 +1,82 @@
+/* 見た目の決まり（設計書 9.4 節）。色は役割の名前で決め、ライトとダークの値をここにまとめる。
+   値は iOS の考え方に寄せる。文字の色は WCAG 2.2 AA の濃さを満たす値にした。 */
+:root {
+  color-scheme: light dark;
+
+  /* 色: ライト */
+  --color-bg: #f2f2f7;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-fill: rgba(118, 118, 128, 0.12);
+  --color-fill-strong: rgba(118, 118, 128, 0.2);
+  --color-separator: rgba(60, 60, 67, 0.18);
+  --color-label: #000000;
+  --color-label-secondary: #5c5c63; /* 白の上で 6.4:1 */
+  --color-label-tertiary: #6e6e75; /* 白の上で 5.1:1 */
+  --color-accent: #0062cc; /* 白の上で 5.9:1 */
+  --color-accent-contrast: #ffffff;
+  --color-good: #1a7f37;
+  --color-bad: #c4261d;
+  --color-warn-bg: #fff4d6;
+  --color-warn-fg: #7a4d00;
+  --color-key: #ffffff;
+  --color-key-op: #e4e4ea;
+  --color-overlay: rgba(0, 0, 0, 0.35);
+  --color-bar: rgba(249, 249, 249, 0.86);
+
+  /* 字の大きさ（iOS の段） */
+  --font-large-title: 2.125rem; /* 34 */
+  --font-title: 1.375rem; /* 22 */
+  --font-headline: 1.0625rem; /* 17 */
+  --font-body: 1.0625rem; /* 17 */
+  --font-callout: 1rem; /* 16 */
+  --font-subhead: 0.9375rem; /* 15 */
+  --font-footnote: 0.8125rem; /* 13 */
+  --font-caption: 0.75rem; /* 12 */
+  --font-amount: 1.5rem;
+  --font-hero: 2.5rem;
+
+  --font-family: system-ui, -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Segoe UI', Roboto, sans-serif;
+
+  /* 余白の刻み */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
+
+  --tap-min: 44px;
+  --row-height: 60px;
+  --tabbar-height: 50px;
+  --keypad-key: 46px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #000000;
+    --color-surface: #1c1c1e;
+    --color-surface-raised: #2c2c2e;
+    --color-fill: rgba(118, 118, 128, 0.24);
+    --color-fill-strong: rgba(118, 118, 128, 0.36);
+    --color-separator: rgba(84, 84, 88, 0.6);
+    --color-label: #ffffff;
+    --color-label-secondary: #aeaeb2;
+    --color-label-tertiary: #98989f;
+    --color-accent: #4da3ff;
+    --color-accent-contrast: #000000;
+    --color-good: #4cd964;
+    --color-bad: #ff6961;
+    --color-warn-bg: #3d2e00;
+    --color-warn-fg: #ffd66b;
+    --color-key: #2c2c2e;
+    --color-key-op: #3a3a3c;
+    --color-overlay: rgba(0, 0, 0, 0.6);
+    --color-bar: rgba(22, 22, 24, 0.86);
+  }
+}
