@@ -6,13 +6,18 @@ import { load, save } from '../platform/storage';
 
 export const RATES_URL = `${import.meta.env.VITE_API_BASE ?? ''}/api/rates`;
 const REFRESH_AFTER_MS = 10 * 60 * 1000;
+/** 取得の待ち時間の上限。サーバーは外部へ 8 秒で見切るので、それより長く取る */
+export const FETCH_TIMEOUT_MS = 15_000;
 
 export type Connectivity = 'unknown' | 'online' | 'offline';
+/** 直前の取得の結果。offline = 通信できなかった、failed = 繋がったがレートを受け取れなかった（サーバーの誤り・時間切れ・中身の誤り） */
+export type LastResult = 'none' | 'ok' | 'offline' | 'failed';
 
 export interface RatesState {
   stored: StoredRates | undefined;
   loaded: boolean;
   connectivity: Connectivity;
+  lastResult: LastResult;
   refreshing: boolean;
   refresh: () => Promise<void>;
 }
@@ -30,6 +35,7 @@ export function useRates(): RatesState {
   const [loaded, setLoaded] = useState(false);
   const [connectivity, setConnectivity] = useState<Connectivity>('unknown');
   const [refreshing, setRefreshing] = useState(false);
+  const [lastResult, setLastResult] = useState<LastResult>('none');
   const lastAttempt = useRef(0);
   const inFlight = useRef(false);
 
@@ -39,17 +45,21 @@ export function useRates(): RatesState {
     setRefreshing(true);
     lastAttempt.current = Date.now();
     try {
-      const res = await fetch(RATES_URL, { cache: 'no-store' });
+      const res = await fetch(RATES_URL, { cache: 'no-store', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       if (!res.ok) throw new Error(String(res.status));
       const payload = parseRatesPayload(await res.json(), Date.now());
       if (!payload) throw new Error('invalid');
       const next: StoredRates = { payload, receivedAt: Date.now() };
       setStored(next);
       setConnectivity('online');
+      setLastResult('ok');
       await save('rates', next);
     } catch (e: unknown) {
       // 応答の中身がおかしい場合は繋がってはいる。通信できなかった場合だけ圏外とみなす
-      setConnectivity(e instanceof TypeError ? 'offline' : 'online');
+      // 時間切れ（TimeoutError）は繋がっているが応答が無い場合なので、失敗として扱う
+      const offline = e instanceof TypeError;
+      setConnectivity(offline ? 'offline' : 'online');
+      setLastResult(offline ? 'offline' : 'failed');
     } finally {
       inFlight.current = false;
       setRefreshing(false);
@@ -79,5 +89,5 @@ export function useRates(): RatesState {
     };
   }, [refresh]);
 
-  return { stored, loaded, connectivity, refreshing, refresh };
+  return { stored, loaded, connectivity, lastResult, refreshing, refresh };
 }

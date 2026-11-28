@@ -1,6 +1,6 @@
 // 加えられる通貨・国から通貨・自国の通貨の推定（R-CONV-00, 00a, 07, R-I18N-05, R-LOC-01）。
-import currenciesData from '../data/currencies.json';
-import countryCurrencyData from '../data/countryCurrency.json';
+import currenciesData from '../data/currencies.json' with { type: 'json' };
+import countryCurrencyData from '../data/countryCurrency.json' with { type: 'json' };
 
 export interface CurrencyInfo {
   code: string;

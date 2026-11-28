@@ -1,6 +1,6 @@
 // Vercel のサーバー側の処理の入口。中身は server/rates.ts（置き場所に頼らない）。
 // 置き場所に固有なのは、環境変数の読み方と、取っておく指示の見出しだけ。
-import { handleRates, upstashCache } from '../server/rates';
+import { handleRates, upstashCache } from '../server/rates.js';
 
 const env = process.env;
 // Vercel の Upstash 連携が作る名前と、Upstash の標準の名前の両方を受ける

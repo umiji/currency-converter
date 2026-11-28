@@ -384,6 +384,20 @@ button {
   font-size: var(--font-subhead);
 }
 
+/* 警告の中の操作。文字の色を受け継ぎ、下線で押せることを示す。押せる範囲は 44px を確保する */
+.link-button {
+  min-height: var(--tap-min);
+  margin-block-end: calc(var(--space-3) * -1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .banner {
   display: flex;
   align-items: flex-start;

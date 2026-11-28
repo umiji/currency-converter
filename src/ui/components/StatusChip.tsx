@@ -18,7 +18,13 @@ export function StatusChip({ rates }: { rates: RatesState }): ReactElement {
   let cls = 'status';
   let warn = false;
   if (!rates.stored) {
-    text = rates.connectivity === 'offline' ? t('status.noRates') : t('status.loading');
+    // 取得中でなければ「取得中」とは出さない。失敗の理由で文言を分ける
+    if (rates.refreshing || rates.lastResult === 'none') text = t('status.loading');
+    else if (rates.lastResult === 'offline') text = t('status.noRates');
+    else {
+      text = t('status.failed');
+      warn = true;
+    }
   } else {
     const time = formatTime(rates.stored.payload.dataAt, locale, now);
     if (isStale(rates.stored, now)) {

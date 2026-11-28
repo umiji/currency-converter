@@ -151,5 +151,8 @@
   "keypad.percent": "Percent",
   "keypad.sign": "Toggle sign",
   "keypad.openParen": "Open parenthesis",
-  "keypad.closeParen": "Close parenthesis"
+  "keypad.closeParen": "Close parenthesis",
+  "status.failed": "Couldn't get rates",
+  "converter.fetchFailed": "Couldn't get rates. This may be a problem on our server. Please try again in a moment. The calculator and tipping customs still work.",
+  "common.retry": "Try again"
 }
