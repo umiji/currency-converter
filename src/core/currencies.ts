@@ -121,3 +121,24 @@ function normalize(s: string): string {
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
     .replace(/\s+/g, '');
 }
+
+/** すべての国（国と通貨の表にあり、名前を引ける国）を、その言語の名前の順で（T-007） */
+export function allCountries(locale: string): string[] {
+  return Object.keys(COUNTRY_CURRENCY)
+    .filter((c) => /^[A-Z]{2}$/.test(c) && countryName(c, 'en') !== c)
+    .sort((a, b) => countryName(a, locale).localeCompare(countryName(b, locale), locale));
+}
+
+/**
+ * 国の検索: 国の名前（表示の言語と英語）と、2 文字のコードで引く。大文字小文字・かなの違いは区別しない。
+ * 名前やコードが入れた文字で始まる国を先に、途中に含む国を後に並べる（「ふ」でアフガニスタンが先頭に来ないように）。
+ */
+export function searchCountries(query: string, locale: string): string[] {
+  const all = allCountries(locale);
+  const q = normalize(query);
+  if (q === '') return all;
+  const keys = (c: string): string[] => [c, countryName(c, locale), countryName(c, 'en')].map(normalize);
+  const starts = all.filter((c) => keys(c).some((h) => h.startsWith(q)));
+  const contains = all.filter((c) => !starts.includes(c) && keys(c).some((h) => h.includes(q)));
+  return [...starts, ...contains];
+}

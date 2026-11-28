@@ -3,7 +3,7 @@ import tips from '../../src/data/tips.json';
 import ja from '../../src/i18n/ja.json';
 import en from '../../src/i18n/en.json';
 import { CHART_RANGES, createEntitlements, DEFAULT_POLICY, type Policy } from '../../src/core/entitlements';
-import { CURRENCIES, currenciesOfCountry, guessHomeCurrency, initialCurrencies, searchCurrencies } from '../../src/core/currencies';
+import { allCountries, CURRENCIES, currenciesOfCountry, guessHomeCurrency, initialCurrencies, searchCountries, searchCurrencies } from '../../src/core/currencies';
 import { invert, isShorterThan, pairKey, sliceRange, stats } from '../../src/core/history';
 
 describe('通貨のデータ（R-CONV-00, 00a）', () => {
@@ -34,6 +34,25 @@ describe('通貨のデータ（R-CONV-00, 00a）', () => {
     expect(searchCurrencies('France', 'en').map((c) => c.code)).toContain('EUR');
     expect(searchCurrencies('バーツ', 'ja').map((c) => c.code)).toContain('THB');
     expect(searchCurrencies('jpy', 'en').map((c) => c.code)).toEqual(['JPY']);
+  });
+
+  it('国の名前（表示の言語と英語）とコードで国を検索できる（T-007）', () => {
+    expect(searchCountries('タイ', 'ja')).toContain('TH');
+    expect(searchCountries('たい', 'ja')).toContain('TH'); // ひらがなでも
+    expect(searchCountries('iceland', 'ja')).toEqual(['IS']); // 日本語の画面でも英語の名前で
+    expect(searchCountries('us', 'en')).toContain('US');
+    expect(searchCountries('zzzz', 'en')).toEqual([]);
+    // 名前が入れた文字で始まる国が先
+    const fu = searchCountries('ふ', 'ja');
+    expect(fu.indexOf('FR')).toBeLessThan(fu.indexOf('AF'));
+  });
+
+  it('国の一覧は、その言語の名前の順で、目安の無い国も含む', () => {
+    const list = allCountries('en');
+    expect(list.length).toBeGreaterThan(200);
+    expect(list).toContain('IS');
+    expect(list.indexOf('AR')).toBeLessThan(list.indexOf('BR'));
+    expect(searchCountries('', 'en')).toEqual(list);
   });
 });
 

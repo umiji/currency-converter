@@ -25,6 +25,8 @@
   --color-bar: rgba(249, 249, 249, 0.86);
   /* 切り替えのボタンの選択中（iOS の値。暗い画面でも見分けられるよう、暗い側は明るい灰色にする） */
   --color-segment-selected: #ffffff;
+  /* 色付きの文字を載せる薄い地（要否の札など） */
+  --color-accent-tint: rgba(0, 98, 204, 0.12);
   --color-danger-fill: #e5352b;
   /* 両替所の丸い印。黒い文字との対比が 4.5:1 以上になる明るい色を、明暗の両方で使う */
   --color-shop-0: #0a84ff;
@@ -89,5 +91,6 @@
     --color-overlay: rgba(0, 0, 0, 0.6);
     --color-bar: rgba(22, 22, 24, 0.86);
     --color-segment-selected: #636366;
+    --color-accent-tint: rgba(77, 163, 255, 0.18);
   }
 }
