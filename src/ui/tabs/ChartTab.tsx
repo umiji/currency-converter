@@ -9,6 +9,7 @@ import { CHART_RANGES, type ChartRange } from '../../core/entitlements';
 import { isShorterThan, sliceRange, stats, type Point } from '../../core/history';
 import { formatPercent, formatRate } from '../../core/format';
 import { CurrencyPicker } from '../components/CurrencyPicker';
+import { CurrencyMark } from '../components/CurrencyMark';
 import { IconLock, IconSwap } from '../components/icons';
 
 function cssVar(name: string): string {
@@ -114,7 +115,7 @@ export function ChartTab(): ReactElement {
     <div className="content">
       <div className="pair" style={{ marginBlock: 'var(--space-3)' }}>
         <button type="button" className="pair__btn" onClick={() => setPicking('from')} aria-label={`1 ${from}`}>
-          1 {from}
+          <CurrencyMark code={from} locale={locale} className="pair__mark" />1 {from}
         </button>
         <button
           type="button"
@@ -128,6 +129,7 @@ export function ChartTab(): ReactElement {
           <IconSwap />
         </button>
         <button type="button" className="pair__btn" onClick={() => setPicking('to')}>
+          <CurrencyMark code={to} locale={locale} className="pair__mark" />
           {to}
         </button>
       </div>

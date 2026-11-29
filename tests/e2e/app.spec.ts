@@ -174,6 +174,33 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.getByTestId('tip-nodata')).toBeVisible();
   });
 
+  test('T-009: 両替する金額が空のまま両替所のレートを入れると、金額を入れるよう促す', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('button', { name: '両替', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '両替所の手数料を計算する' })).toBeVisible();
+    await expect(page.getByText('市場レートに対するおよその手数料が計算可能です')).toBeVisible();
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+    await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('140');
+    await sheet.getByRole('button', { name: '追加' }).click();
+    const warn = page.getByTestId('fee-need-amount');
+    await expect(warn).toContainText('両替する金額を入力してください');
+    await expect(page.getByText('未入力', { exact: true })).toBeVisible();
+    await warn.getByRole('button', { name: '金額を入力する' }).click();
+    await expect(page.getByLabel(/両替する金額/)).toBeFocused();
+    await page.getByLabel(/両替する金額/).fill('10000');
+    await expect(warn).toHaveCount(0);
+    await expect(page.getByText('未入力', { exact: true })).toHaveCount(0);
+  });
+
+  test('T-009: チャートの通貨の組に国旗を添える', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('button', { name: 'チャート' }).click();
+    await expect(page.locator('.pair__btn').first()).toContainText('🇺🇸');
+    await expect(page.locator('.pair__btn').first()).toContainText('1 USD');
+    await expect(page.locator('.pair__btn').last()).toContainText('🇯🇵');
+  });
+
   test('グラフ: 値と期間の切り替え', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: 'チャート' }).click();
@@ -386,5 +413,67 @@ test.describe('オフライン（AC-03・AC-18、Chromium）', () => {
     expect(m.start_url).toBe('/app/');
     expect(m.display).toBe('standalone');
     expect(m.icons.some((i: { sizes: string }) => i.sizes === '512x512')).toBe(true);
+  });
+});
+
+test.describe('インストールの案内（T-009）', () => {
+  test.use({ locale: 'ja-JP' });
+
+  test.beforeEach(async ({ context }) => {
+    await mockNetwork(context, { installHints: true });
+  });
+
+  test('iPhone の Safari では、手順の小窓が出て、閉じたら開き直しても出ない。設定から開き直せる', async ({ page, userAgent }) => {
+    test.skip(!/iPhone/.test(userAgent ?? ''), 'iPhone の端末設定で確かめる');
+    await page.goto(APP);
+    const guide = page.getByRole('dialog', { name: 'ホーム画面に追加' });
+    await expect(guide).toBeVisible();
+    await expect(guide.getByRole('listitem')).toHaveCount(4);
+    await expect(guide).toContainText('共有ボタンを押す');
+    await guide.getByRole('button', { name: 'わかった' }).click();
+    await expect(guide).toBeHidden();
+    await page.waitForTimeout(500); // 閉じた時刻の保存を待つ
+    await page.reload();
+    await expect(page.getByTestId('row-JPY')).toBeVisible();
+    await page.waitForTimeout(2000);
+    await expect(guide).toBeHidden();
+    await page.getByRole('button', { name: '設定' }).click();
+    await page.getByRole('button', { name: 'ホーム画面に追加する方法' }).click();
+    await expect(guide).toBeVisible();
+  });
+
+  test('Android でブラウザーがインストールを許すと、バーの「インストール」から小窓を出せる', async ({ page, userAgent }) => {
+    test.skip(!/Android/.test(userAgent ?? ''), 'Android の端末設定で確かめる');
+    await page.addInitScript(() => {
+      window.addEventListener('load', () => {
+        const e = new Event('beforeinstallprompt', { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+        e.prompt = async () => {
+          (window as unknown as { __prompted: boolean }).__prompted = true;
+        };
+        e.userChoice = Promise.resolve({ outcome: 'accepted' });
+        window.dispatchEvent(e);
+      });
+    });
+    await page.goto(APP);
+    const bar = page.getByTestId('install-bar');
+    await expect(bar).toContainText('アプリをインストールできます');
+    await bar.getByRole('button', { name: 'インストール' }).click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __prompted?: boolean }).__prompted)).toBe(true);
+    await expect(bar).toBeHidden();
+  });
+
+  test('Android でブラウザーの合図が来なければ、メニューからの手順をバーに出す。閉じたら開き直しても出ない', async ({ page, userAgent }) => {
+    test.skip(!/Android/.test(userAgent ?? ''), 'Android の端末設定で確かめる');
+    await page.goto(APP);
+    const bar = page.getByTestId('install-bar');
+    await expect(bar).toContainText('Chrome の右上のメニュー', { timeout: 6000 });
+    await expect(bar.getByRole('button', { name: 'インストール' })).toHaveCount(0);
+    await bar.getByRole('button', { name: '閉じる' }).click();
+    await expect(bar).toBeHidden();
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect(page.getByTestId('row-JPY')).toBeVisible();
+    await page.waitForTimeout(3500);
+    await expect(bar).toBeHidden();
   });
 });

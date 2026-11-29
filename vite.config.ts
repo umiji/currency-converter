@@ -22,6 +22,7 @@ export default defineConfig({
         name: 'Travel FX',
         short_name: 'Travel FX',
         description: 'Ad-free currency converter for travelers',
+        id: base,
         start_url: base,
         scope: base,
         display: 'standalone',
@@ -32,6 +33,8 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // 自分自身を書いておくと、Android の Chrome で「もう入っているか」を確かめられる（T-009。getInstalledRelatedApps）
+        related_applications: [{ platform: 'webapp', url: `${base}manifest.webmanifest` }],
       },
       workbox: {
         // アプリの本体のファイルを全部取っておく（位置の判定の部品も含む）

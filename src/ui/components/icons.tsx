@@ -119,3 +119,29 @@ export const IconUpDown = (p: IconProps): ReactElement => (
     <path d="m8 9 4-4 4 4M8 15l4 4 4-4" />
   </Svg>
 );
+/** iOS の共有ボタンの形（四角から上向きの矢印） */
+export const IconShare = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16" />
+    <path d="M12 3v11M8.5 6.5 12 3l3.5 3.5" />
+  </Svg>
+);
+/** 「ホーム画面に追加」の形（角の丸い四角に＋） */
+export const IconAddSquare = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <rect x="4" y="4" width="16" height="16" rx="3.5" />
+    <path d="M12 8.5v7M8.5 12h7" />
+  </Svg>
+);
+export const IconMore = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8 12h.01M12 12h.01M16 12h.01" />
+  </Svg>
+);
+export const IconDownload = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5" />
+    <path d="M5 19h14" />
+  </Svg>
+);

@@ -21,14 +21,15 @@ export function isStandalone(): boolean {
   return nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 }
 
-export type InstallHint = 'none' | 'ios' | 'inApp';
+export type InstallHint = 'none' | 'ios' | 'android' | 'inApp';
 
-/** ホーム画面への追加の案内の種類（R-OFF-05、設計書 9.2 節） */
+/** ホーム画面への追加の案内の種類（R-OFF-05、設計書 9.2 節、T-009） */
 export function installHint(): InstallHint {
   if (isStandalone()) return 'none';
   const ua = navigator.userAgent;
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!isIOS) return 'none';
+  const isAndroid = /Android/.test(ua);
+  if (!isIOS && !isAndroid) return 'none';
   if (/FBAN|FBAV|Instagram|Line\/|MicroMessenger|Twitter/i.test(ua)) return 'inApp';
-  return 'ios';
+  return isIOS ? 'ios' : 'android';
 }
