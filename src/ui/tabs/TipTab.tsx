@@ -221,7 +221,7 @@ export function TipTab(): ReactElement {
         open={picking}
         current={country}
         here={detected}
-        hasGuide={(c) => guideFor(c) !== undefined}
+        subtitle={(c) => (guideFor(c) !== undefined ? (currenciesOfCountry(c)[0] ?? '') : t('tip.noGuide'))}
         onPick={(c) => {
           setChosen(c);
           setPct(undefined);

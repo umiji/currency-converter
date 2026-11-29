@@ -216,22 +216,44 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.getByRole('navigation').getByRole('button', { name: 'その他' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('T-010: 海外キャッシングのガイド。一般の手順と、特殊な国だけ選べる', async ({ page }) => {
+  test('T-011: 海外キャッシングのガイド。国を選ぶ画面からどの国でも選べ、ラベルで出し方が変わる', async ({ page }) => {
     await page.goto(APP);
     await openTab(page, '海外キャッシング');
-    await expect(page.getByRole('button', { name: '一般' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('atm-general')).toBeVisible();
+    // 現在地が分からなければアメリカ（チップのタブと同じ）
+    await expect(page.getByRole('button', { name: /国を選択: アメリカ合衆国/ })).toContainText('この国ならではの注意点があります');
     await expect(page.getByTestId('atm-steps').getByRole('listitem')).toHaveCount(10);
     await expect(page.getByTestId('atm-steps')).toContainText('「円で精算」を聞かれたら断る');
-    await expect(page.getByTestId('atm-pitfalls')).toContainText('損しやすい');
-    await expect(page.getByTestId('atm-interest')).toContainText('30 日後に返済');
+    await expect(page.getByTestId('atm-pitfalls')).toContainText('銀行系の ATM を探して引き出してください');
     await expect(page.getByTestId('atm-interest')).toContainText('1,479');
-    await page.getByRole('button', { name: /タイ/ }).click();
+
+    const choose = async (query: string, name: string): Promise<void> => {
+      await page.getByRole('button', { name: /^国を選択:/ }).click();
+      const picker = page.getByRole('dialog', { name: '国を選択' });
+      await picker.getByRole('searchbox').fill(query);
+      await picker.getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
+      await expect(picker).toBeHidden();
+    };
+
+    await choose('タイ', 'タイ');
+    await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'special');
     await expect(page.getByRole('heading', { name: 'タイで気をつけること' })).toBeVisible();
     await expect(page.getByTestId('atm-region')).toContainText('250 バーツ');
-    await expect(page.getByTestId('atm-steps')).toBeVisible(); // 国を選んでも共通の手順は出す
-    await page.getByRole('button', { name: /ヨーロッパ/ }).click();
+
+    await choose('スペイン', 'スペイン');
+    await expect(page.getByRole('heading', { name: 'スペインで気をつけること' })).toBeVisible();
     await expect(page.getByTestId('atm-region')).toContainText('Euronet');
+    await expect(page.getByTestId('atm-country')).toContainText('ヨーロッパの観光地に共通の内容です');
+
+    await choose('台湾', '台湾');
+    await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'general');
+    await expect(page.getByRole('heading', { name: '台湾の ATM' })).toBeVisible();
+    await expect(page.getByTestId('atm-country')).toContainText('特別な注意点は見つかっていません');
+
+    await choose('ブラジル', 'ブラジル');
+    await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'noInfo');
+    await expect(page.getByTestId('atm-region')).toHaveCount(0);
+    await expect(page.getByTestId('atm-country')).toContainText('ブラジルの個別の情報はまだありません');
+    await expect(page.getByTestId('atm-steps')).toBeVisible(); // 情報の無い国でも共通の手順は出す
   });
 
   test('グラフ: 値と期間の切り替え', async ({ page }) => {
@@ -294,7 +316,7 @@ test.describe('現在地からの提案（Chromium）', () => {
     await page.getByRole('button', { name: '現在地の通貨を提案' }).click();
     await page.getByRole('dialog').getByRole('button', { name: '今はしない' }).click();
     await openTab(page, '海外キャッシング');
-    await expect(page.getByRole('button', { name: /タイ/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /国を選択: タイ/ })).toBeVisible();
     await expect(page.getByTestId('atm-region')).toContainText('バーツ');
   });
 

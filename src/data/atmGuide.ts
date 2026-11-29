@@ -1,6 +1,10 @@
-// 海外キャッシング・ATM での引き出しのガイド（T-010）。
-// 手順と損しやすい点はどの国でもほぼ同じなので 1 つにまとめ、現地の手数料・上限・使える ATM の見分け方が
-// 特殊な国（と地域）だけ、別に選べるようにする。手数料と上限は変わりやすいので、目安と確認日と出典を必ず出す。
+// 海外キャッシング・ATM での引き出しのガイド（T-010、T-011）。
+// どの国も選べる。国ごとに 3 つのラベルのどれかを付け、ラベルに応じて表示を共用する。
+//   special: 現地の手数料・上限・使える ATM の見分け方が特殊。国（地域）ごとの注意点を出す
+//   general: 調べた結果、特別な注意点は無い。手数料の目安があれば出す
+//   noInfo:  まだ調べていない（下の一覧に無い国）
+// 手順と損しやすい点はどの国でもほぼ同じなので、どのラベルでも共通の内容を出す。
+// 手数料と上限は変わりやすいので、目安と確認日と出典を必ず出す。
 
 export interface Text {
   ja: string;
@@ -26,6 +30,13 @@ export const ATM_SOURCES = {
   ph: { title: 'YouTrip — Philippines ATM withdrawal guide (2026)', url: 'https://www.you.co/sg/blog/philippines-atm-withdrawal-guide/' },
   in: { title: 'YouTrip — India ATM withdrawal guide (2026)', url: 'https://www.you.co/sg/blog/india-atm-withdrawal-guide/' },
   eu: { title: 'Wise — Guide to Euronet ATMs', url: 'https://wise.com/gb/blog/euronet-atms' },
+  kh: { title: 'YouTrip — Cambodia ATM withdrawal guide (2026)', url: 'https://www.you.co/sg/blog/cambodia-atm-withdrawal-guide/' },
+  id: { title: 'Simply Indonesia — Best ATMs in Indonesia (2026)', url: 'https://simplyindonesia.com/indonesia/practical/best-atms-in-indonesia/' },
+  ru: { title: 'Russiable — How to pay in Russia in 2026', url: 'https://russiable.com/how-to-pay-in-russia/' },
+  tw: { title: 'YouTrip — Taiwan ATM withdrawal guide (2026)', url: 'https://www.you.co/sg/blog/taiwan-atm-withdrawal-guide/' },
+  hk: { title: 'Wise — ATMs in Hong Kong', url: 'https://wise.com/gb/blog/atms-in-hong-kong' },
+  sg: { title: 'Wise — ATMs in Singapore', url: 'https://wise.com/gb/blog/atms-in-singapore' },
+  au: { title: 'Wise — ATMs in Australia', url: 'https://wise.com/gb/blog/atms-in-australia' },
 } satisfies Record<string, GuideSource>;
 
 export type SourceId = keyof typeof ATM_SOURCES;
@@ -62,7 +73,7 @@ export const ATM_COSTS: GuideItem[] = [
   {
     title: { ja: '利息（日割り）', en: 'Interest (charged daily)' },
     body: {
-      ja: '年 15〜18% 前後が多く、返すまでの日数で増えます。帰国後すぐに繰上げ返済すれば数日分で済みます。',
+      ja: '年 15〜18% 前後が多く、返すまでの日数で増えます。帰国後すぐに繰上げ返済すれば、数日分で済みます。',
       en: 'Often around 15–18% a year, and it grows with every day until you repay. Paying it off as soon as you are home keeps it to a few days.',
     },
   },
@@ -81,7 +92,7 @@ export const ATM_COSTS: GuideItem[] = [
   {
     title: { ja: '円への換算レート', en: 'The conversion rate' },
     body: {
-      ja: '現地通貨で引き出すと、カード会社の決めたレートで円に換算されます。ATM が「円で精算」を勧めてきたら断ります（下の手順の 8）。',
+      ja: '現地通貨で引き出すと、カード会社の決めたレートで円に換算されます。ATM に「円で精算」を勧められたら断ってください（下の手順の 8）。',
       en: 'If you withdraw in local currency, your card network converts it at its rate. If the ATM offers to charge you in your home currency, decline (step 8 below).',
     },
   },
@@ -101,7 +112,7 @@ export const ATM_STEPS: GuideItem[] = [
   {
     title: { ja: 'ATM を選ぶ', en: 'Choose an ATM' },
     body: {
-      ja: '銀行の建物の中や空港の ATM が安心です。カードの国際ブランド（Visa・Mastercard・JCB など）のマークがあるかを確かめます。',
+      ja: '銀行の建物の中や空港の ATM を選んでください。カードの国際ブランド（Visa・Mastercard・JCB など）のマークがあるかも確かめてください。',
       en: 'ATMs inside banks or at the airport are safest. Check that it shows your card network (Visa, Mastercard, JCB, …).',
     },
   },
@@ -112,7 +123,7 @@ export const ATM_STEPS: GuideItem[] = [
   {
     title: { ja: '暗証番号（PIN）を入れる', en: 'Enter your PIN' },
     body: {
-      ja: '4 桁です。6 桁の欄が出ても、4 桁を入れて ENTER で進めることが多いです。何度も間違えると、カードが止まったり戻らなかったりします。',
+      ja: '4 桁を入れてください。6 桁の欄が出ても、4 桁を入れて ENTER を押せば進めることが多いです。何度も間違えると、カードが止まったり戻らなかったりするので注意してください。',
       en: 'Use your 4 digits. If the screen shows 6 boxes, entering 4 and pressing ENTER usually works. Several wrong tries can block or keep your card.',
     },
     emphasis: 'warn',
@@ -121,7 +132,7 @@ export const ATM_STEPS: GuideItem[] = [
   {
     title: { ja: '口座を選ぶ: クレジットカードは「CREDIT」', en: 'Choose the account: CREDIT for a credit card' },
     body: {
-      ja: 'デビットカード・国際キャッシュカードは「SAVINGS」（または CHECKING）。違う口座を選ぶとエラーになります。',
+      ja: 'デビットカード・国際キャッシュカードは「SAVINGS」（または CHECKING）を選んでください。違う口座を選ぶとエラーになります。',
       en: 'For a debit or cash card choose SAVINGS (or CHECKING). The wrong account gives an error.',
     },
     emphasis: 'warn',
@@ -129,14 +140,14 @@ export const ATM_STEPS: GuideItem[] = [
   {
     title: { ja: '金額を選ぶ', en: 'Choose the amount' },
     body: {
-      ja: '現地の手数料は 1 回ごとにかかるので、必要な額をまとめて引き出すほうが得です。',
+      ja: '現地の手数料は 1 回ごとにかかります。必要な額をまとめて引き出してください。',
       en: 'The local fee is per withdrawal, so taking what you need in one go costs less.',
     },
   },
   {
     title: { ja: '手数料の画面で金額を確かめる', en: 'Check the fee screen' },
     body: {
-      ja: '現地の ATM の手数料が出ます。高すぎると思ったら「CANCEL」で中止し、別の銀行の ATM を探します。',
+      ja: '現地の ATM の手数料が出ます。高すぎると思ったら「CANCEL」で中止し、別の銀行系の ATM で引き出してください。',
       en: 'The local ATM fee appears here. If it is too high, press CANCEL and find another bank ATM.',
     },
     emphasis: 'danger',
@@ -144,20 +155,20 @@ export const ATM_STEPS: GuideItem[] = [
   {
     title: { ja: '「円で精算」を聞かれたら断る', en: 'Decline being charged in your home currency' },
     body: {
-      ja: '「Without conversion」「Decline」、または現地通貨を選びます。円を選ぶと ATM 側のレートが使われ、数%〜10% 以上割高になることがあります。',
+      ja: '「Without conversion」「Decline」、または現地通貨を選んでください。円を選ぶと ATM 側のレートが使われ、数%〜10% 以上割高になることがあります。',
       en: 'Choose "Without conversion", "Decline" or the local currency. Choosing your home currency uses the ATM\'s own rate, which can cost several percent to over 10% more.',
     },
     emphasis: 'danger',
   },
   {
     title: { ja: '現金・カード・明細を受け取る', en: 'Take your cash, card and receipt' },
-    body: { ja: 'カードが現金より後に出てくる機種もあります。カードの取り忘れに注意します。', en: 'Some machines return the card after the cash. Make sure you take it.' },
+    body: { ja: 'カードが現金より後に出てくる機種もあります。カードを取り忘れないようにしてください。', en: 'Some machines return the card after the cash. Make sure you take it.' },
     emphasis: 'warn',
   },
   {
     title: { ja: '初期画面に戻るまで離れない', en: 'Stay until the start screen returns' },
     body: {
-      ja: '続けて操作できる機種があります。「別の取引をするか」には「NO」、最後に「FINISH」「END」を押す機種もあります。',
+      ja: '続けて操作できてしまう機種があります。「別の取引をするか」と聞かれたら「NO」を、「FINISH」「END」のボタンがあれば最後に押してください。',
       en: 'Some machines stay signed in. Answer NO to "another transaction", and press FINISH or END if the machine asks.',
     },
   },
@@ -167,28 +178,28 @@ export const ATM_STEPS: GuideItem[] = [
 export const ATM_PITFALLS: GuideItem[] = [
   {
     title: { ja: '「円で精算」を選ぶ', en: 'Accepting your home currency' },
-    body: { ja: 'ATM 側のレートで、数%〜10% 以上割高になることがあります。必ず現地通貨で。', en: "The ATM's rate can cost several percent to over 10% more. Always choose the local currency." },
+    body: { ja: 'ATM 側のレートで、数%〜10% 以上割高になることがあります。必ず現地通貨を選んでください。', en: "The ATM's rate can cost several percent to over 10% more. Always choose the local currency." },
     emphasis: 'danger',
   },
   {
     title: { ja: '少しずつ何度も引き出す', en: 'Many small withdrawals' },
-    body: { ja: '現地の手数料とカード会社の利用料が、回数分かかります。', en: 'The local fee and your issuer fee are charged every time.' },
+    body: { ja: '現地の手数料とカード会社の利用料が、回数分かかります。必要な額はまとめて引き出してください。', en: 'The local fee and your issuer fee are charged every time.' },
     emphasis: 'danger',
   },
   {
     title: { ja: '請求日まで返済を待つ', en: 'Waiting for the statement to repay' },
-    body: { ja: '利息は日割りで増えます。帰国後すぐ、カード会社に繰上げ返済を申し込みます。', en: 'Interest grows daily. Ask your issuer to repay early as soon as you are home.' },
+    body: { ja: '利息は日割りで増えます。帰国したらすぐ、カード会社に繰上げ返済を申し込んでください。', en: 'Interest grows daily. Ask your issuer to repay early as soon as you are home.' },
     emphasis: 'danger',
   },
   {
     title: { ja: '観光地の路上にある銀行以外の ATM', en: 'Non-bank ATMs in tourist spots' },
-    body: { ja: '手数料が高く、「円で精算」を強く勧めてくることが多いです。銀行の ATM を探します。', en: 'They often charge high fees and push home-currency conversion. Look for a bank ATM.' },
+    body: { ja: '手数料が高く、「円で精算」を強く勧めてくることが多いです。銀行系の ATM を探して引き出してください。', en: 'They often charge high fees and push home-currency conversion. Look for a bank ATM.' },
     emphasis: 'warn',
   },
   {
     title: { ja: '人の少ない ATM・声をかけてくる人', en: 'Quiet ATMs and helpful strangers' },
     body: {
-      ja: 'スキミングやのぞき見の被害があります。暗証番号は手で隠し、手伝いを申し出る人には頼りません。',
+      ja: 'スキミングやのぞき見の被害があります。暗証番号は手で隠して入れ、手伝いを申し出る人には頼らないでください。',
       en: 'Skimming and shoulder-surfing happen. Cover the keypad and do not accept help from strangers.',
     },
     emphasis: 'warn',
@@ -205,33 +216,44 @@ export function cashAdvanceInterest(amount: number, aprPercent: number, days: nu
   return (amount * aprPercent * days) / 36500;
 }
 
-export interface SpecialFact {
+
+/** 国ごとの情報の種類。ラベルに応じて画面の出し方を変え、それ以外は共用する */
+export type GuideLabel = 'special' | 'general' | 'noInfo';
+
+export interface GuideFact {
   label: Text;
   value: Text;
 }
 
-export interface SpecialRegion {
+export interface CountryGuide {
   id: string;
-  /** 国旗と名前に使う国（ヨーロッパは EU） */
-  flag: string;
-  /** 国の名前を Intl から引けない地域の名前 */
-  name?: Text;
-  /** 現在地からこの地域を選ぶための国の一覧 */
+  label: Exclude<GuideLabel, 'noInfo'>;
+  /** この情報が当てはまる国。2 つ以上なら地域の共通の情報（name に地域の名前を書く） */
   countries: string[];
-  facts: SpecialFact[];
+  /** 地域の名前（国が 2 つ以上のとき） */
+  name?: Text;
+  facts: GuideFact[];
+  /** 国ごとの注意点（special だけ） */
   tips: GuideItem[];
   src: SourceId;
 }
 
-const EUROPE = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'CH', 'NO', 'IS', 'GB'];
+const EUROPE = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'CH', 'GB'];
 
 const FEE: Text = { ja: '現地の ATM の手数料', en: 'Local ATM fee' };
 const LIMIT: Text = { ja: '1 回に引き出せる額', en: 'Per withdrawal' };
+const WHICH: Text = { ja: '使える ATM', en: 'Which ATMs' };
+const PIN4: GuideItem = {
+  title: { ja: '暗証番号は 4 桁＋ENTER', en: 'Enter 4 digits, then ENTER' },
+  body: { ja: '6 桁の欄が出ても、4 桁を入れて ENTER を押してください。', en: 'If 6 boxes appear, enter 4 digits and press ENTER.' },
+  emphasis: 'warn',
+};
 
-export const SPECIAL_REGIONS: SpecialRegion[] = [
+export const COUNTRY_GUIDES: CountryGuide[] = [
+  // ---------- special: 国（地域）ごとの注意点がある ----------
   {
     id: 'TH',
-    flag: 'TH',
+    label: 'special',
     countries: ['TH'],
     src: 'th',
     facts: [
@@ -241,60 +263,61 @@ export const SPECIAL_REGIONS: SpecialRegion[] = [
     tips: [
       {
         title: { ja: '手数料が高いので、まとめて引き出す', en: 'Fees are high — withdraw in one go' },
-        body: { ja: '金額に関係なく 1 回ごとにかかります。古い情報では 220 バーツとされていますが、2026 年に値上げした銀行があります。', en: 'The fee is the same whatever the amount. Older guides say ฿220, but several banks raised it in 2026.' },
+        body: {
+          ja: '金額に関係なく 1 回ごとにかかるので、必要な額はまとめて引き出してください。古い情報では 220 バーツとされていますが、2026 年に値上げした銀行があります。',
+          en: 'The fee is the same whatever the amount, so take what you need in one go. Older guides say ฿220, but several banks raised it in 2026.',
+        },
         emphasis: 'danger',
       },
     ],
   },
   {
     id: 'US',
-    flag: 'US',
+    label: 'special',
     countries: ['US'],
     src: 'us',
     facts: [
       { label: FEE, value: { ja: 'ATM の持ち主の手数料は平均 約 3 ドル（2025 年の調査で 3.22 ドル）', en: 'Owner surcharge averages about $3 ($3.22 in a 2025 survey)' } },
-      { label: { ja: '高くなりやすい場所', en: 'Pricier locations' }, value: { ja: '空港・ホテル・コンビニ・観光地の独立系 ATM', en: 'Airports, hotels, convenience stores and non-bank ATMs' } },
+      { label: { ja: '高くなりやすい場所', en: 'Pricier locations' }, value: { ja: '空港・ホテル・コンビニ・観光地の銀行以外の ATM', en: 'Airports, hotels, convenience stores and non-bank ATMs' } },
     ],
     tips: [
-      { title: { ja: '大手銀行の ATM を使う', en: 'Use a major bank ATM' }, body: { ja: '支店の中の ATM が安心です。', en: 'ATMs inside a branch are safest.' } },
-      { title: { ja: '口座は「CREDIT」', en: 'Choose the CREDIT account' }, body: { ja: '「CHECKING」を選ぶとエラーになります（デビットカードは逆）。', en: 'CHECKING gives an error (the opposite for debit cards).' }, emphasis: 'warn' },
+      { title: { ja: '大手銀行の ATM を使う', en: 'Use a major bank ATM' }, body: { ja: 'できるだけ銀行の支店の中の ATM で引き出してください。', en: 'Use an ATM inside a bank branch where you can.' } },
+      { title: { ja: '口座は「CREDIT」', en: 'Choose the CREDIT account' }, body: { ja: 'クレジットカードは「CREDIT」を選んでください。「CHECKING」を選ぶとエラーになります。', en: 'Choose CREDIT for a credit card. CHECKING gives an error.' }, emphasis: 'warn' },
     ],
   },
   {
     id: 'KR',
-    flag: 'KR',
+    label: 'special',
     countries: ['KR'],
     src: 'kr',
     facts: [
-      { label: { ja: '使える ATM', en: 'Which ATMs' }, value: { ja: '「Global ATM」の表示がある ATM。普通の ATM は海外のカードを読めないことが多い', en: 'Look for a "Global ATM" sign — regular ATMs often reject foreign cards' } },
+      { label: WHICH, value: { ja: '「Global ATM」の表示がある ATM。普通の ATM は海外のカードを読めないことが多い', en: 'Look for a "Global ATM" sign — regular ATMs often reject foreign cards' } },
       { label: FEE, value: { ja: '1 回 3,000〜4,500 ウォン程度', en: 'About ₩3,000–4,500 per withdrawal' } },
       { label: LIMIT, value: { ja: '30 万〜100 万ウォン（機械による）', en: '₩300,000–1,000,000 depending on the machine' } },
     ],
-    tips: [
-      { title: { ja: '暗証番号は 4 桁＋ENTER', en: 'Enter 4 digits, then ENTER' }, body: { ja: '6 桁の欄が出ても、4 桁を入れて ENTER で進めることが多いです。', en: 'If 6 boxes appear, 4 digits and ENTER usually works.' }, emphasis: 'warn' },
-    ],
+    tips: [PIN4],
   },
   {
     id: 'CN',
-    flag: 'CN',
+    label: 'special',
     countries: ['CN'],
     src: 'cn',
     facts: [
-      { label: { ja: '使える ATM', en: 'Which ATMs' }, value: { ja: '中国銀行・中国工商銀行・中国建設銀行など大手銀行の ATM。スーパーや駅の ATM は銀聯（UnionPay）専用が多い', en: 'Major banks such as Bank of China, ICBC and CCB. Supermarket and metro ATMs are often UnionPay-only' } },
+      { label: WHICH, value: { ja: '中国銀行・中国工商銀行・中国建設銀行など大手銀行の ATM。スーパーや駅の ATM は銀聯（UnionPay）専用が多い', en: 'Major banks such as Bank of China, ICBC and CCB. Supermarket and metro ATMs are often UnionPay-only' } },
       { label: FEE, value: { ja: '1 回 20〜30 元程度', en: 'About ¥20–30 per withdrawal' } },
       { label: LIMIT, value: { ja: '2,500〜3,000 元程度（5,000 元の銀行も）', en: 'About ¥2,500–3,000 (some banks allow ¥5,000)' } },
     ],
     tips: [
       {
         title: { ja: '現金よりスマホ決済が中心', en: 'Mobile payments come first' },
-        body: { ja: 'Alipay・WeChat Pay は海外のカードを登録して使えます。現金は少額にとどめ、念のためだけに持ちます。', en: 'Alipay and WeChat Pay accept foreign cards. Keep cash small, as a backup.' },
+        body: { ja: 'Alipay・WeChat Pay は海外のカードを登録して使えます。現金は少なめにして、念のために持っておいてください。', en: 'Alipay and WeChat Pay accept foreign cards. Keep cash small, as a backup.' },
       },
-      { title: { ja: '暗証番号は 4 桁＋ENTER', en: 'Enter 4 digits, then ENTER' }, body: { ja: '6 桁の欄が出ても、4 桁を入れて ENTER で進めることが多いです。', en: 'If 6 boxes appear, 4 digits and ENTER usually works.' }, emphasis: 'warn' },
+      PIN4,
     ],
   },
   {
     id: 'VN',
-    flag: 'VN',
+    label: 'special',
     countries: ['VN'],
     src: 'vn',
     facts: [
@@ -304,15 +327,15 @@ export const SPECIAL_REGIONS: SpecialRegion[] = [
     tips: [
       {
         title: { ja: '% で取る銀行に注意', en: 'Watch for percentage fees' },
-        body: { ja: '大きな額を引き出すと、% の手数料はかなりの額になります。画面の手数料を必ず確かめます。', en: 'On a large withdrawal a percentage fee adds up. Always check the fee on screen.' },
+        body: { ja: '大きな額を引き出すと、% の手数料はかなりの額になります。画面の手数料を必ず確かめてください。', en: 'On a large withdrawal a percentage fee adds up. Always check the fee on screen.' },
         emphasis: 'danger',
       },
-      { title: { ja: '桁を確かめる', en: 'Count the zeros' }, body: { ja: '金額の桁が多いので、0 の数を打ち間違えやすいです。', en: 'Amounts have many zeros, so it is easy to mistype.' }, emphasis: 'warn' },
+      { title: { ja: '桁を確かめる', en: 'Count the zeros' }, body: { ja: '金額の桁が多いので、0 の数を打ち間違えないよう確かめてください。', en: 'Amounts have many zeros, so check before you confirm.' }, emphasis: 'warn' },
     ],
   },
   {
     id: 'PH',
-    flag: 'PH',
+    label: 'special',
     countries: ['PH'],
     src: 'ph',
     facts: [
@@ -322,47 +345,125 @@ export const SPECIAL_REGIONS: SpecialRegion[] = [
     tips: [
       {
         title: { ja: '上限が低く、手数料は回数ごと', en: 'Low limit, fee every time' },
-        body: { ja: '多めに必要なときは回数が増え、手数料がかさみます。HSBC は手数料なし・上限高めとの情報が多いですが、店舗はマニラ・セブなどに限られます。', en: 'Needing more means more withdrawals and more fees. HSBC is reported to charge nothing with a higher limit, but has few branches (mostly Manila and Cebu).' },
+        body: {
+          ja: '多めに必要なときは回数が増え、手数料がかさみます。HSBC は手数料なし・上限高めとの情報が多いので、マニラ・セブなど店舗がある町では HSBC の ATM を探してください。',
+          en: 'Needing more means more withdrawals and more fees. HSBC is reported to charge nothing with a higher limit — look for one in Manila, Cebu and other cities with branches.',
+        },
         emphasis: 'danger',
       },
     ],
   },
   {
     id: 'IN',
-    flag: 'IN',
+    label: 'special',
     countries: ['IN'],
     src: 'in',
     facts: [
       { label: LIMIT, value: { ja: '多くは 1 万ルピーまで（2 万ルピーの銀行も）', en: 'Usually up to ₹10,000 (some banks ₹20,000)' } },
       { label: FEE, value: { ja: '銀行によって無料〜数百ルピー', en: 'Free to a few hundred rupees depending on the bank' } },
     ],
+    tips: [{ title: { ja: '現金が切れている ATM がある', en: 'Some ATMs run out of cash' }, body: { ja: '手持ちが少なくなる前に、余裕を持って引き出してください。', en: 'Withdraw before you run low.' }, emphasis: 'warn' }],
+  },
+  {
+    id: 'KH',
+    label: 'special',
+    countries: ['KH'],
+    src: 'kh',
+    facts: [
+      { label: { ja: '出てくるお金', en: 'Currency dispensed' }, value: { ja: 'ほとんどの ATM は米ドルが出る（リエルを選べる ATM も）', en: 'Most ATMs dispense US dollars (some offer riel)' } },
+      { label: FEE, value: { ja: '1 回 4〜6 ドル程度（Mastercard は 10 ドルの銀行も）', en: 'About $4–6 per withdrawal (one bank charges $10 on Mastercard)' } },
+    ],
     tips: [
-      { title: { ja: '現金が切れている ATM がある', en: 'Some ATMs run out of cash' }, body: { ja: '必要になる前に、余裕を持って引き出します。', en: 'Withdraw before you run low.' }, emphasis: 'warn' },
+      {
+        title: { ja: '換算はドルで考える', en: 'Think in dollars' },
+        body: { ja: '引き出す額はドルで表示されます。換算のタブでは、リエルではなく米ドル（USD）で計算してください。', en: 'Amounts are in US dollars. Use USD, not riel, on the Convert tab.' },
+        emphasis: 'warn',
+      },
+    ],
+  },
+  {
+    id: 'ID',
+    label: 'special',
+    countries: ['ID'],
+    src: 'id',
+    facts: [
+      { label: FEE, value: { ja: '銀行による。2026 年に Mandiri が 1 回 5 万ルピアの手数料を新設（10 万ルピアとの情報も）。BCA・BNI は安めとの情報が多い', en: 'Depends on the bank. Mandiri added a Rp50,000 fee in 2026 (Rp100,000 per one report). BCA and BNI are often cheaper' } },
+      { label: LIMIT, value: { ja: '125 万〜300 万ルピア（機械による）', en: 'Rp1.25–3 million depending on the machine' } },
+    ],
+    tips: [
+      {
+        title: { ja: 'スキミングに注意', en: 'Beware of skimming' },
+        body: {
+          ja: '路地や小さな店の入口にある ATM は避け、銀行の支店やショッピングモールの ATM で引き出してください。カードの差し込み口がぐらつかないかも確かめてください。',
+          en: 'Avoid ATMs in alleys and minimart doorways. Use bank branches or shopping malls, and check the card slot is not loose.',
+        },
+        emphasis: 'danger',
+      },
+    ],
+  },
+  {
+    id: 'RU',
+    label: 'special',
+    countries: ['RU'],
+    src: 'ru',
+    facts: [
+      {
+        label: { ja: '日本のカード', en: 'Cards issued abroad' },
+        value: { ja: '日本で発行した Visa・Mastercard・JCB・American Express は、ATM でも店でも使えない（2022 年から）', en: 'Visa, Mastercard, JCB and American Express cards issued abroad do not work at ATMs or shops (since 2022)' },
+      },
+    ],
+    tips: [
+      {
+        title: { ja: '現金を持って行く', en: 'Bring cash' },
+        body: { ja: '海外キャッシングはできません。必要な現金（ドル・ユーロなど）を日本から持って行き、現地で両替してください。', en: 'Cash advances are not possible. Bring the cash you need (dollars, euros) and exchange it locally.' },
+        emphasis: 'danger',
+      },
     ],
   },
   {
     id: 'EU',
-    flag: 'EU',
-    name: { ja: 'ヨーロッパ（観光地）', en: 'Europe (tourist areas)' },
+    label: 'special',
     countries: EUROPE,
+    name: { ja: 'ヨーロッパの観光地', en: 'tourist areas in Europe' },
     src: 'eu',
     facts: [
       { label: { ja: '避けたい ATM', en: 'ATMs to avoid' }, value: { ja: 'Euronet など、銀行以外が置く ATM（観光地に多い）', en: 'Non-bank ATMs such as Euronet, common in tourist areas' } },
-      { label: FEE, value: { ja: '銀行以外の ATM は 1 回 1.95〜4.99 ユーロ程度、さらに円で精算すると最大 13% ほど上乗せ', en: 'Non-bank ATMs charge about €1.95–4.99, and home-currency conversion can add up to about 13%' } },
+      { label: FEE, value: { ja: '銀行以外の ATM は 1 回 1.95〜4.99 ユーロ程度。さらに円で精算すると最大 13% ほど上乗せ', en: 'Non-bank ATMs charge about €1.95–4.99, and home-currency conversion can add up to about 13%' } },
     ],
     tips: [
       {
         title: { ja: '「円で精算」を強く勧めてくる', en: 'They push home-currency conversion' },
-        body: { ja: '画面の選択肢がわかりにくいことがあります。「Without conversion」「Decline」を選びます。', en: 'The options can be confusing. Choose "Without conversion" or "Decline".' },
+        body: { ja: '画面の選択肢がわかりにくいことがあります。「Without conversion」「Decline」を選んでください。', en: 'The options can be confusing. Choose "Without conversion" or "Decline".' },
         emphasis: 'danger',
       },
-      { title: { ja: '銀行の支店の ATM を使う', en: 'Use an ATM at a bank branch' }, body: { ja: '手数料が無料か安いことが多いです。', en: 'They are often free or cheaper.' } },
+      { title: { ja: '銀行の支店の ATM を使う', en: 'Use an ATM at a bank branch' }, body: { ja: '手数料が無料か安いことが多いので、銀行系の ATM を探して引き出してください。', en: 'They are often free or cheaper, so look for a bank ATM.' } },
     ],
   },
+
+  // ---------- general: 特別な注意点は無い（手数料の目安だけ） ----------
+  {
+    id: 'TW',
+    label: 'general',
+    countries: ['TW'],
+    src: 'tw',
+    tips: [],
+    facts: [
+      { label: FEE, value: { ja: '1 回 100 台湾ドル前後', en: 'About NT$100 per withdrawal' } },
+      { label: WHICH, value: { ja: 'セブン-イレブン・ファミリーマートの ATM が 24 時間使える', en: '7-Eleven and FamilyMart ATMs work 24 hours' } },
+    ],
+  },
+  { id: 'HK', label: 'general', countries: ['HK'], src: 'hk', tips: [], facts: [{ label: FEE, value: { ja: '1 回 15〜30 香港ドル程度（ATM による）', en: 'About HK$15–30 per withdrawal, depending on the ATM' } }] },
+  { id: 'SG', label: 'general', countries: ['SG'], src: 'sg', tips: [], facts: [{ label: FEE, value: { ja: '無料〜1 回 8 シンガポールドル程度（銀行による）', en: 'Free to about S$8 per withdrawal, depending on the bank' } }] },
+  { id: 'AU', label: 'general', countries: ['AU'], src: 'au', tips: [], facts: [] },
 ];
 
-/** 現在地の国から、特殊な地域を探す（無ければ一般） */
-export function regionForCountry(country: string | undefined): SpecialRegion | undefined {
-  if (!country) return undefined;
-  return SPECIAL_REGIONS.find((r) => r.countries.includes(country));
+export interface CountryGuideResult {
+  label: GuideLabel;
+  guide?: CountryGuide;
+}
+
+/** 国の情報とラベルを引く。一覧に無い国は noInfo */
+export function atmGuideFor(country: string): CountryGuideResult {
+  const guide = COUNTRY_GUIDES.find((g) => g.countries.includes(country));
+  return guide ? { label: guide.label, guide } : { label: 'noInfo' };
 }

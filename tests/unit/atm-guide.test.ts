@@ -1,13 +1,13 @@
-// 海外キャッシングのガイドのデータ（T-010）
+// 海外キャッシングのガイドのデータ（T-010、T-011）
 import { describe, expect, it } from 'vitest';
-import { ATM_ABOUT, ATM_COSTS, ATM_PITFALLS, ATM_PREP, ATM_SOURCES, ATM_STEPS, SPECIAL_REGIONS, cashAdvanceInterest, regionForCountry, type Text } from '../../src/data/atmGuide';
+import { ATM_ABOUT, ATM_COSTS, ATM_PITFALLS, ATM_PREP, ATM_SOURCES, ATM_STEPS, COUNTRY_GUIDES, atmGuideFor, cashAdvanceInterest, type Text } from '../../src/data/atmGuide';
 
 const allTexts = (): Text[] => {
-  const items = [...ATM_ABOUT, ...ATM_COSTS, ...ATM_STEPS, ...ATM_PITFALLS, ...SPECIAL_REGIONS.flatMap((r) => r.tips)];
+  const items = [...ATM_ABOUT, ...ATM_COSTS, ...ATM_STEPS, ...ATM_PITFALLS, ...COUNTRY_GUIDES.flatMap((g) => g.tips)];
   return [
     ...items.flatMap((i) => [i.title, ...(i.body ? [i.body] : [])]),
     ...ATM_PREP,
-    ...SPECIAL_REGIONS.flatMap((r) => [...(r.name ? [r.name] : []), ...r.facts.flatMap((f) => [f.label, f.value])]),
+    ...COUNTRY_GUIDES.flatMap((g) => [...(g.name ? [g.name] : []), ...g.facts.flatMap((f) => [f.label, f.value])]),
   ];
 };
 
@@ -20,21 +20,28 @@ describe('海外キャッシングのガイド', () => {
     }
   });
 
-  it('出典は https で、どの地域も出典を持つ', () => {
+  it('出典は https で、どの国の情報も出典を持つ', () => {
     for (const s of Object.values(ATM_SOURCES)) expect(new URL(s.url).protocol).toBe('https:');
-    for (const r of SPECIAL_REGIONS) expect(ATM_SOURCES[r.src]).toBeDefined();
+    for (const g of COUNTRY_GUIDES) expect(ATM_SOURCES[g.src]).toBeDefined();
   });
 
-  it('現在地の国から特殊な地域を選ぶ。特殊でない国は一般', () => {
-    expect(regionForCountry('TH')?.id).toBe('TH');
-    expect(regionForCountry('ES')?.id).toBe('EU');
-    expect(regionForCountry('GB')?.id).toBe('EU');
-    expect(regionForCountry('AU')).toBeUndefined();
-    expect(regionForCountry(undefined)).toBeUndefined();
+  it('国ごとにラベルを引く。一覧に無い国は「情報なし」', () => {
+    expect(atmGuideFor('TH')).toMatchObject({ label: 'special', guide: { id: 'TH' } });
+    expect(atmGuideFor('ES')).toMatchObject({ label: 'special', guide: { id: 'EU' } });
+    expect(atmGuideFor('TW')).toMatchObject({ label: 'general', guide: { id: 'TW' } });
+    expect(atmGuideFor('BR')).toEqual({ label: 'noInfo' });
   });
 
-  it('1 つの国が 2 つの地域に入っていない', () => {
-    const all = SPECIAL_REGIONS.flatMap((r) => r.countries);
+  it('special だけが国ごとの注意点を持ち、2 つ以上の国に当てはまる情報には地域の名前がある', () => {
+    for (const g of COUNTRY_GUIDES) {
+      if (g.label === 'general') expect(g.tips).toEqual([]);
+      if (g.label === 'special') expect(g.tips.length).toBeGreaterThan(0);
+      if (g.countries.length > 1) expect(g.name).toBeDefined();
+    }
+  });
+
+  it('1 つの国が 2 つの情報に入っていない', () => {
+    const all = COUNTRY_GUIDES.flatMap((g) => g.countries);
     expect(new Set(all).size).toBe(all.length);
   });
 

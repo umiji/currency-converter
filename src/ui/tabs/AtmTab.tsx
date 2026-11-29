@@ -1,8 +1,8 @@
-// 海外キャッシングのページ（T-010。データは src/data/atmGuide.ts）。
-// 上から: 地域の選択 → 選んだ国の違い（特殊な国だけ） → 仕組み → かかるお金 → 出発前の準備 → ATM の手順 → 損しやすい点 → 利息の例 → 出典。
-// 手順と損しやすい点はどの国でも同じなので、国を選んでも常に出す。
+// 海外キャッシングのページ（T-010、T-011。データは src/data/atmGuide.ts）。
+// 上から: 国の行（押すと国を選ぶ画面） → その国の情報（ラベルで出し方を変える） → 仕組み → かかるお金 → 出発前の準備
+// → ATM の手順 → 損しやすい点 → 利息の例 → 出典。手順と損しやすい点はどの国でも同じなので、常に出す。
 import { useState, type ReactElement } from 'react';
-import { useI18n, type Lang } from '../../i18n';
+import { useI18n, type Lang, type MessageKey } from '../../i18n';
 import { useApp } from '../../state/AppContext';
 import { countryName, flagEmoji } from '../../core/currencies';
 import { formatMoney } from '../../core/format';
@@ -16,32 +16,35 @@ import {
   ATM_STEPS,
   EXAMPLE_APR,
   EXAMPLE_DAYS,
-  SPECIAL_REGIONS,
+  atmGuideFor,
   cashAdvanceInterest,
-  regionForCountry,
   type GuideItem,
+  type GuideLabel,
   type GuideSource,
-  type SpecialRegion,
   type Text,
 } from '../../data/atmGuide';
-import { IconCheck, IconGlobe, IconWarn } from '../components/icons';
-
-const GENERAL = 'general';
+import { IconCheck, IconChevronRight, IconWarn } from '../components/icons';
+import { CountryPicker } from './CountryPicker';
 
 function pick(text: Text, lang: Lang): string {
   return text[lang];
 }
 
-function regionName(r: SpecialRegion, lang: Lang): string {
-  return r.name ? pick(r.name, lang) : countryName(r.flag, lang);
-}
+/** 国を選ぶ画面と国の行の下に出す、ラベルの説明 */
+const LABEL_KEY: Record<GuideLabel, MessageKey> = {
+  special: 'atm.label.special',
+  general: 'atm.label.general',
+  noInfo: 'atm.label.noInfo',
+};
 
 export function AtmTab(): ReactElement {
   const { t, lang, locale } = useI18n();
   const { country: detected, settings } = useApp();
   const [chosen, setChosen] = useState<string>();
-  const selectedId = chosen ?? regionForCountry(detected ?? settings.lastCountry)?.id ?? GENERAL;
-  const region = SPECIAL_REGIONS.find((r) => r.id === selectedId);
+  const [picking, setPicking] = useState(false);
+  const country = chosen ?? detected ?? settings.lastCountry ?? 'US';
+  const name = countryName(country, lang);
+  const { label, guide } = atmGuideFor(country);
 
   const emphasisLabel = (item: GuideItem): string | undefined =>
     item.emphasis === 'danger' ? t('atm.danger') : item.emphasis === 'warn' ? t('atm.warn') : undefined;
@@ -56,61 +59,64 @@ export function AtmTab(): ReactElement {
     </span>
   );
 
-  // 利息の例。自国通貨で、切りのよい額（円なら 10 万円、それ以外は 1,000）
+  // 利息の例。自国通貨で、切りのよい額（円なら 10 万円、桁の大きい通貨は 100 万、それ以外は 1,000）
   const exampleAmount = settings.home === 'JPY' ? 100000 : settings.home === 'KRW' || settings.home === 'VND' || settings.home === 'IDR' ? 1000000 : 1000;
-  const sources: GuideSource[] = [ATM_SOURCES.visa, ATM_SOURCES.jcb, ATM_SOURCES.saison, ...(region ? [ATM_SOURCES[region.src]] : [])];
+  const sources: GuideSource[] = [ATM_SOURCES.visa, ATM_SOURCES.jcb, ATM_SOURCES.saison, ...(guide ? [ATM_SOURCES[guide.src]] : [])];
+
+  // ラベルごとの見出しと、その下の案内の文
+  const heading = label === 'special' ? t('atm.specialTitle', { name }) : t('atm.countryTitle', { name });
+  const regionNote = guide?.name && guide.countries.length > 1 ? t('atm.regionShared', { region: pick(guide.name, lang) }) : undefined;
 
   return (
     <div className="content atm">
-      <div className="region-picker" role="group" aria-label={t('atm.regionLabel')}>
-        <button type="button" className="region-chip" aria-pressed={selectedId === GENERAL} onClick={() => setChosen(GENERAL)}>
-          <span className="region-chip__icon" aria-hidden>
-            <IconGlobe />
+      <div className="card">
+        <button type="button" className="row row--button country-row" onClick={() => setPicking(true)} aria-label={`${t('tip.selectCountry')}: ${name}`}>
+          <span className="flag" aria-hidden>
+            {flagEmoji(country)}
           </span>
-          {t('atm.general')}
+          <span className="row__main">
+            <span className="country-row__name">{name}</span>
+            <span className="row__name">{t(LABEL_KEY[label])}</span>
+          </span>
+          <span className="chevron" aria-hidden>
+            <IconChevronRight />
+          </span>
         </button>
-        {SPECIAL_REGIONS.map((r) => (
-          <button key={r.id} type="button" className="region-chip" aria-pressed={selectedId === r.id} onClick={() => setChosen(r.id)}>
-            <span className="region-chip__flag" aria-hidden>
-              {flagEmoji(r.flag)}
-            </span>
-            {regionName(r, lang)}
-          </button>
-        ))}
       </div>
 
-      {region ? (
-        <section aria-labelledby="atm-region-title">
-          <h2 id="atm-region-title" className="section-title">
-            {t('atm.regionTitle', { name: regionName(region, lang) })}
-          </h2>
+      <section aria-labelledby="atm-country-title" data-testid="atm-country" data-label={label}>
+        <h2 id="atm-country-title" className="section-title">
+          {heading}
+        </h2>
+        {guide && (guide.facts.length > 0 || guide.tips.length > 0) && (
           <div className="card region-card" data-testid="atm-region">
-            <dl className="region-facts">
-              {region.facts.map((f) => (
-                <div key={f.label.en} className="region-fact">
-                  <dt>{pick(f.label, lang)}</dt>
-                  <dd>{pick(f.value, lang)}</dd>
-                </div>
-              ))}
-            </dl>
-            <ul className="guide-list">
-              {region.tips.map((tip) => (
-                <li key={tip.title.en} className={`guide-item${tip.emphasis ? ` guide-item--${tip.emphasis}` : ''}`}>
-                  <span className="guide-item__mark" aria-hidden>
-                    {tip.emphasis ? <IconWarn /> : <IconCheck />}
-                  </span>
-                  {itemBody(tip)}
-                </li>
-              ))}
-            </ul>
+            {guide.facts.length > 0 && (
+              <dl className="region-facts">
+                {guide.facts.map((f) => (
+                  <div key={f.label.en} className="region-fact">
+                    <dt>{pick(f.label, lang)}</dt>
+                    <dd>{pick(f.value, lang)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {guide.tips.length > 0 && (
+              <ul className="guide-list">
+                {guide.tips.map((tip) => (
+                  <li key={tip.title.en} className={`guide-item${tip.emphasis ? ` guide-item--${tip.emphasis}` : ''}`}>
+                    <span className="guide-item__mark" aria-hidden>
+                      {tip.emphasis ? <IconWarn /> : <IconCheck />}
+                    </span>
+                    {itemBody(tip)}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <p className="note">{t('atm.regionThen')}</p>
-        </section>
-      ) : (
-        <p className="note" data-testid="atm-general">
-          {t('atm.generalHint')}
-        </p>
-      )}
+        )}
+        {regionNote && <p className="note">{regionNote}</p>}
+        <p className={label === 'noInfo' ? 'warn' : 'note'}>{t(`atm.after.${label}` as MessageKey, { name })}</p>
+      </section>
 
       <h2 className="section-title">{t('atm.aboutTitle')}</h2>
       <ul className="card guide-list">
@@ -193,6 +199,17 @@ export function AtmTab(): ReactElement {
           </span>
         ))}
       </p>
+      <CountryPicker
+        open={picking}
+        current={country}
+        here={detected}
+        subtitle={(c) => t(LABEL_KEY[atmGuideFor(c).label])}
+        onPick={(c) => {
+          setChosen(c);
+          setPicking(false);
+        }}
+        onClose={() => setPicking(false)}
+      />
     </div>
   );
 }

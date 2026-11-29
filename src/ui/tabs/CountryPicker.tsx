@@ -1,8 +1,8 @@
-// チップのタブで国を選ぶ画面（T-007）。国の名前（表示の言語と英語）とコードで検索でき、現在地の国を先頭に出す。
-// チップの目安が無い国も選べるようにし、「目安なし」と示す（行き先が見つからない、を防ぐ）。
+// 国を選ぶ画面（T-007。チップと海外キャッシングのタブで使う）。国の名前（表示の言語と英語）とコードで検索でき、現在地の国を先頭に出す。
+// 情報が無い国も選べるようにし、行の下の文字で示す（行き先が見つからない、を防ぐ）。
 import { useMemo, useState, type ReactElement } from 'react';
 import { useI18n } from '../../i18n';
-import { countryName, currenciesOfCountry, flagEmoji, searchCountries } from '../../core/currencies';
+import { countryName, flagEmoji, searchCountries } from '../../core/currencies';
 import { Sheet } from '../components/Sheet';
 
 interface CountryPickerProps {
@@ -11,12 +11,13 @@ interface CountryPickerProps {
   current: string;
   /** 現在地の国（先頭に出す） */
   here?: string;
-  hasGuide: (country: string) => boolean;
+  /** 行の下に出す文字（通貨・「目安なし」など） */
+  subtitle: (country: string) => string;
   onPick: (country: string) => void;
   onClose: () => void;
 }
 
-export function CountryPicker({ open, current, here, hasGuide, onPick, onClose }: CountryPickerProps): ReactElement {
+export function CountryPicker({ open, current, here, subtitle, onPick, onClose }: CountryPickerProps): ReactElement {
   const { t, lang } = useI18n();
   const [query, setQuery] = useState('');
   const results = useMemo(() => searchCountries(query, lang), [query, lang]);
@@ -38,7 +39,7 @@ export function CountryPicker({ open, current, here, hasGuide, onPick, onClose }
         </span>
         <span className="row__main">
           <span className="country-row__name">{countryName(c, lang)}</span>
-          <span className="row__name">{hasGuide(c) ? (currenciesOfCountry(c)[0] ?? '') : t('tip.noGuide')}</span>
+          <span className="row__name">{subtitle(c)}</span>
         </span>
         {c === current && (
           <span className="check" aria-hidden>
