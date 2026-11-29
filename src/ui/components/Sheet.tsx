@@ -129,3 +129,39 @@ export function Alert({ open, title, text, actions, onClose }: AlertProps): Reac
     </dialog>
   );
 }
+
+interface DrawerProps {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/** 横から出す一覧（サイドバー）。下から出す画面と同じく、Android の「戻る」と Esc で閉じる（T-010） */
+export function Drawer({ open, title, onClose, children }: DrawerProps): ReactNode {
+  const ref = useDialog(open, onClose);
+  const { t } = useI18n();
+  return (
+    <dialog
+      ref={ref}
+      className="drawer"
+      aria-label={title}
+      onClick={(e) => {
+        // 背景（dialog 自身）を押したら閉じる
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {open && (
+        <div className="drawer__inner">
+          <div className="sheet__head">
+            <h2 className="sheet__title">{title}</h2>
+            <button type="button" className="text-btn" onClick={onClose}>
+              {t('common.close')}
+            </button>
+          </div>
+          <div className="drawer__body">{children}</div>
+        </div>
+      )}
+    </dialog>
+  );
+}
