@@ -6,6 +6,7 @@ import { defaultForm, nextLetter, RATE_FORMS, rateFormResult, suggestForm, type 
 import { formatMoney, formatPercent, formatRate } from '../../core/format';
 import type { ShopEntry } from '../../state/settings';
 import { Sheet } from '../components/Sheet';
+import { NumberInput } from '../components/NumberInput';
 import { IconUpDown } from '../components/icons';
 import { readNumber } from './FeeTab';
 
@@ -108,15 +109,14 @@ export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLett
       <div className="card">
         <label className="rate-field">
           {prefix && <span className="rate-field__affix">{prefix}</span>}
-          <input
+          <NumberInput
             className="rate-field__input"
             data-autofocus
-            inputMode="decimal"
-            autoComplete="off"
             aria-label={t('fee.shopRate')}
             placeholder={market === undefined ? '0' : formatRate(market, locale)}
+            locale={locale}
             value={value}
-            onChange={(e) => setValue(e.target.value.slice(0, 20))}
+            onValueChange={setValue}
             onKeyDown={(e) => {
               if (e.key === 'Enter') save();
             }}

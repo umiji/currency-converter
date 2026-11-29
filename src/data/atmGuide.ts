@@ -92,8 +92,8 @@ export const ATM_COSTS: GuideItem[] = [
   {
     title: { ja: '円への換算レート', en: 'The conversion rate' },
     body: {
-      ja: '現地通貨で引き出すと、カード会社の決めたレートで円に換算されます。ATM に「円で精算」を勧められたら断ってください（下の手順の 8）。',
-      en: 'If you withdraw in local currency, your card network converts it at its rate. If the ATM offers to charge you in your home currency, decline (step 8 below).',
+      ja: '現地通貨で引き出すと、カード会社の決めたレートで円に換算されます。ATM に「円で精算」を勧められたら断ってください（引き出し手順の 8）。',
+      en: 'If you withdraw in local currency, your card network converts it at its rate. If the ATM offers to charge you in your home currency, decline (step 8 of the steps).',
     },
   },
 ];
@@ -174,7 +174,7 @@ export const ATM_STEPS: GuideItem[] = [
   },
 ];
 
-/** 損しやすいポイント */
+/** 注意するポイント（損しやすい点・失敗しやすい点） */
 export const ATM_PITFALLS: GuideItem[] = [
   {
     title: { ja: '「円で精算」を選ぶ', en: 'Accepting your home currency' },
@@ -206,10 +206,25 @@ export const ATM_PITFALLS: GuideItem[] = [
   },
 ];
 
-/** 利息の例に使う年利（%） */
+/** ATM を使う前のチェック（スキミング対策。T-012） */
+export const ATM_PRECHECKS: Text[] = [
+  { ja: 'カードの差し込み口がぐらついていないか、上に何かかぶせられていないか（軽く引っ張って確かめてください）', en: 'The card slot is firm with nothing fitted over it (give it a gentle tug)' },
+  { ja: 'キーパッドが浮いていたり、厚みがあったりしないか', en: 'The keypad is not raised or unusually thick' },
+  { ja: 'キーパッドの上や周りに、小さな穴やカメラが無いか', en: 'There is no pinhole or small camera above or around the keypad' },
+  { ja: '差し込み口や現金の取り出し口に、テープや異物が無いか', en: 'No tape or objects in the card slot or cash slot' },
+  { ja: '後ろや横から、不自然に近づいてくる人がいないか', en: 'Nobody is standing unusually close behind or beside you' },
+];
+
+/** チェックで気になる点があったとき・カードが出てこないとき */
+export const ATM_PRECHECK_NOTE: Text = {
+  ja: '気になる点があれば使わず、別の ATM で引き出してください。カードが出てこないときは、ATM に貼られた番号ではなく、カード裏面の番号に自分の電話から連絡してください。',
+  en: "If anything looks wrong, use another ATM. If your card is kept, call the number on the back of your card from your own phone — not a number posted on the ATM.",
+};
+
+/** 利息の計算の初期値の年利（%） */
 export const EXAMPLE_APR = 18;
-/** 利息の例の返済までの日数 */
-export const EXAMPLE_DAYS = [5, 30, 60] as const;
+/** 利息の計算の初期値の返済までの日数 */
+export const EXAMPLE_DAYS = 30;
 
 /** 日割りの利息（利用額 × 年利 × 日数 ÷ 365） */
 export function cashAdvanceInterest(amount: number, aprPercent: number, days: number): number {

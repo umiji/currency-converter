@@ -99,9 +99,23 @@ button {
   min-height: var(--tap-min);
 }
 
-.topbar__title {
+.topbar__brand {
+  display: inline-flex;
   flex: 1;
-  margin: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--font-subhead);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.topbar__brand img {
+  border-radius: 6px;
+}
+
+.topbar__title {
+  margin: 0 0 var(--space-1);
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -218,13 +232,14 @@ button {
   padding: var(--space-4);
 }
 
+/* 見出し（T-012）。本文（17px）より大きく太くし、文字の大きさで階層を示す（iOS の Title 3 相当） */
 .section-title {
-  margin: var(--space-5) var(--space-4) var(--space-1);
-  color: var(--color-label-secondary);
-  font-size: var(--font-footnote);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  margin: var(--space-6) var(--space-1) var(--space-2);
+  color: var(--color-label);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 .list {
@@ -906,6 +921,11 @@ dialog.alert {
 .shop-badge--card {
   background: var(--color-fill-strong);
   color: var(--color-label);
+}
+
+.shop-badge--atm {
+  background: var(--color-shop-1);
+  color: #000000;
 }
 
 .shop-badge svg {
@@ -1720,171 +1740,362 @@ dialog.drawer::backdrop {
   font-weight: 600;
 }
 
-/* ---------- 海外キャッシングのページ（T-010） ---------- */
-.region-facts {
-  margin: 0;
-  padding: var(--space-3) var(--space-4) 0;
+/* ---------- 海外キャッシングのページ（T-010〜T-012） ----------
+   Apple の HIG に合わせる: 詳しい内容は折りたたみで隠し、色は札と印だけに使う。
+   本文は白い面に、見出し 17px 太字・本文 15px 灰色の 2 段で、文字の大きさと太さで階層を示す */
+.atm-lead {
+  margin: var(--space-3) var(--space-1) 0;
+  color: var(--color-label-secondary);
+  font-size: var(--font-subhead);
+  line-height: 1.5;
 }
 
-.region-fact {
+/* 折りたたみの一覧（設定のアプリの一覧と同じ見た目で、行を押すとその場で開く） */
+.disclosure + .disclosure {
+  border-block-start: 0.5px solid var(--color-separator);
+}
+
+.disclosure__summary {
   display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
+  list-style: none;
+  cursor: pointer;
+}
+
+.disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure__summary:active {
+  background: var(--color-fill);
+}
+
+.disclosure__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: #ffffff;
+}
+
+.disclosure__icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.disclosure__text {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
-  padding-block: var(--space-2);
+  gap: 1px;
+  min-width: 0;
 }
 
-.region-fact + .region-fact {
-  border-top: 0.5px solid var(--color-separator);
+.disclosure__title {
+  font-size: var(--font-body);
+  font-weight: 600;
 }
 
-.region-fact dt {
+.disclosure__summary-text {
   color: var(--color-label-secondary);
   font-size: var(--font-footnote);
 }
 
-.region-fact dd {
-  margin: 0;
-  font-weight: 600;
+.disclosure__chevron {
+  display: inline-grid;
+  flex: none;
+  color: var(--color-label-tertiary);
+  transition: transform 0.2s ease;
 }
 
-.region-card .guide-list {
-  border-top: 0.5px solid var(--color-separator);
+.disclosure__chevron svg {
+  width: 14px;
+  height: 14px;
 }
 
-.guide-list {
+.disclosure[open] > .disclosure__summary .disclosure__chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure__chevron {
+    transition: none;
+  }
+}
+
+.disclosure__body {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.disclosure__subtitle {
+  margin: var(--space-5) 0 var(--space-1);
+  font-size: var(--font-body);
+  font-weight: 700;
+}
+
+.disclosure__note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+  line-height: 1.5;
+}
+
+/* 説明の 1 件: 1 段目に見出しと札（札は右上に固定）、2 段目に本文 */
+.gi-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.guide-item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-
-.guide-item + .guide-item {
-  border-top: 0.5px solid var(--color-separator);
-}
-
-/* 損しやすい点は赤、失敗しやすい点は黄で、左の線と背景で示す（色だけに頼らず札の文字も付ける） */
-.guide-item--danger {
-  background: var(--color-bad-bg);
-  box-shadow: inset 4px 0 0 var(--color-bad);
-}
-
-.guide-item--warn {
-  background: var(--color-warn-bg);
-  box-shadow: inset 4px 0 0 var(--color-warn-fg);
-}
-
-.guide-item__mark {
-  flex: none;
-  margin-block-start: 1px;
-}
-
-.guide-item__mark svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.guide-item--danger .guide-item__mark {
-  color: var(--color-bad);
-}
-
-.guide-item--warn .guide-item__mark {
-  color: var(--color-warn-fg);
-}
-
-.guide-item__mark--check {
-  color: var(--color-good);
-}
-
-.guide-item__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.guide-item__title {
-  font-weight: 600;
-}
-
-.guide-item__text {
-  color: var(--color-label-secondary);
-  font-size: var(--font-subhead);
-}
-
-.guide-item--danger .guide-item__text,
-.guide-item--warn .guide-item__text {
-  color: var(--color-label);
-}
-
-.guide-item__text--main {
-  color: var(--color-label);
-  font-size: var(--font-body);
-}
-
-.tag--danger {
-  margin-inline-start: var(--space-2);
-  background: var(--color-bad);
-  color: var(--color-surface);
-  font-weight: 600;
-  vertical-align: 1px;
-}
-
-.guide-item .tag--warn {
-  background: var(--color-warn-fg);
-  color: var(--color-warn-bg);
-  vertical-align: 1px;
-}
-
-.atm-step__num {
+.gi {
   display: grid;
-  flex: none;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'title badge'
+    'text  text';
+  column-gap: var(--space-3);
+  row-gap: 4px;
+  padding-block: var(--space-3);
+}
+
+.gi + .gi {
+  border-block-start: 0.5px solid var(--color-separator);
+}
+
+.gi--lead {
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'lead title badge'
+    'lead text  text';
+}
+
+.gi__lead {
+  grid-area: lead;
+  display: grid;
   place-items: center;
   width: 24px;
   height: 24px;
+  margin-block-start: 1px;
   border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
+  background: var(--color-fill-strong);
   font-size: var(--font-footnote);
   font-weight: 700;
 }
 
-.guide-item--danger .atm-step__num {
-  background: var(--color-bad);
-  color: var(--color-surface);
+.gi__title {
+  grid-area: title;
+  font-size: var(--font-body);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.interest__lead {
-  margin: 0;
-  padding: var(--space-3) var(--space-4) var(--space-1);
+.gi__title--plain {
+  font-weight: 400;
+}
+
+.gi__text {
+  grid-area: text;
   color: var(--color-label-secondary);
   font-size: var(--font-subhead);
+  line-height: 1.5;
 }
 
-.interest__rows {
+.gi__badge {
+  grid-area: badge;
+  align-self: start;
+  margin-block-start: 2px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-caption);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gi__badge--danger {
+  background: var(--color-bad-bg);
+  color: var(--color-bad);
+}
+
+.gi__badge--warn {
+  background: var(--color-warn-bg);
+  color: var(--color-warn-fg);
+}
+
+/* チェックの一覧: 左に丸い印 */
+.gi--check {
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'lead title';
+  align-items: start;
+}
+
+.gi__check {
+  grid-area: lead;
+  width: 18px;
+  height: 18px;
+  margin-block-start: 3px;
+  border: 1.5px solid var(--color-label-tertiary);
+  border-radius: 50%;
+}
+
+/* 利息の計算 */
+.calc-box__fields {
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+}
+
+.calc-box__fields .form-row:first-child {
+  border-block-start: 0;
+}
+
+.calc-box__input {
+  width: 7em;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-label);
+  font-size: var(--font-headline);
+  font-weight: 600;
+  text-align: end;
+}
+
+.calc-box__input:focus-visible {
+  outline: none;
+}
+
+.calc-box__result strong {
+  font-size: var(--font-headline);
+}
+
+/* 国別の情報 */
+.search--inline {
+  position: relative;
+  margin-block: var(--space-3);
+}
+
+.search--inline > svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--space-3);
+  width: 18px;
+  height: 18px;
+  color: var(--color-label-tertiary);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search--inline .search__input {
+  padding-inline-start: 38px;
+  background: var(--color-fill-strong);
+}
+
+.country-info {
+  padding: var(--space-4);
+}
+
+.country-info__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.country-info__title {
   margin: 0;
+  font-size: var(--font-headline);
+  font-weight: 700;
+}
+
+.country-info__lead {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-subhead);
+  line-height: 1.5;
+}
+
+.country-info__foot {
+  margin: var(--space-3) 0 0;
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.facts {
+  margin: var(--space-3) 0 0;
+}
+
+.facts__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--space-3);
+  border-block-start: 0.5px solid var(--color-separator);
+}
+
+.facts__row dt {
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.facts__row dd {
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.gi-list--boxed {
+  border-block-start: 0.5px solid var(--color-separator);
+}
+
+.atm-sources {
+  margin-block-start: var(--space-6);
+}
+
+/* ---------- 両替のタブの比べる一覧（T-012） ----------
+   1 件ずつ角の丸いカードにし、「最良レート」のカードは緑の縁で囲んで、右上に札を重ねる */
+.option-list {
+  display: grid;
+  gap: 10px;
+  margin: var(--space-3) 0;
   padding: 0;
   list-style: none;
 }
 
-.interest__row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+.option-card {
+  position: relative;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }
 
-.interest__row + .interest__row {
-  border-top: 0.5px solid var(--color-separator);
+.option-card > .swipe,
+.option-card > .row,
+.option-card > .add-row {
+  border-radius: inherit;
 }
 
-.interest__value {
-  font-weight: 600;
+.option-card > .row {
+  overflow: hidden;
+}
+
+.option-card--best {
+  box-shadow: 0 0 0 2px var(--color-good);
+}
+
+.best-badge {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -10px;
+  inset-inline-end: 14px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-good);
+  color: var(--color-surface);
+  font-size: var(--font-caption);
+  font-weight: 700;
+  line-height: 1.4;
 }

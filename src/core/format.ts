@@ -63,3 +63,63 @@ export function decimalSeparator(locale: string): string {
 export function groupSeparator(locale: string): string {
   return nf(locale, {}).formatToParts(1000000).find((p) => p.type === 'group')?.value ?? ',';
 }
+
+/** 整数の数字の並びに、地域の桁区切りを入れる（インドの 2 桁区切りなども Intl に任せる） */
+function groupIntegerDigits(digits: string, locale: string): string {
+  if (digits === '') return '';
+  return nf(locale, { useGrouping: true, maximumFractionDigits: 0 }).format(BigInt(digits));
+}
+
+/**
+ * 入力の欄の文字に、桁区切りを入れて見やすくする（T-013）。
+ * 数字と地域の小数点だけを残し（区切りは入れ直す）、整数の部分だけを区切る。小数の部分と、打ちかけの小数点はそのまま残す。
+ * 何度かけても同じ結果になる（区切り済みの文字を渡してよい）。
+ */
+export function groupNumberInput(text: string, locale: string): string {
+  const dec = decimalSeparator(locale);
+  let intPart = '';
+  let fracPart: string | undefined;
+  for (const ch of text) {
+    if (ch >= '0' && ch <= '9') {
+      if (fracPart === undefined) intPart += ch;
+      else fracPart += ch;
+    } else if (ch === dec && fracPart === undefined) {
+      fracPart = '';
+    }
+  }
+  // 先頭の余分な 0 は 1 つにする（0.5 の 0 は残す）
+  intPart = intPart.replace(/^0+(?=\d)/, '');
+  const grouped = groupIntegerDigits(intPart, locale);
+  return fracPart === undefined ? grouped : `${grouped}${dec}${fracPart}`;
+}
+
+/**
+ * キーパッドで作った文字や式（12000×3+1500.5 など）の表示に、桁区切りを入れる（T-013）。
+ * 数の整数の部分だけを区切り、演算子・括弧・小数の部分はそのまま。中身の文字（計算に使う値）は変えない。
+ */
+export function groupExpressionDisplay(text: string, locale: string): string {
+  const dec = decimalSeparator(locale);
+  const esc = dec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(\\d+)((?:${esc}\\d*)?)`, 'g'), (_m, int: string, frac: string) => groupIntegerDigits(int, locale) + frac);
+}
+
+/** 文字のうち、位置 pos より前にある「数字と小数点」の数（桁区切りを入れ直した後に、入力の位置を戻すのに使う） */
+export function countNumberChars(text: string, pos: number, locale: string): number {
+  const dec = decimalSeparator(locale);
+  let n = 0;
+  for (const ch of text.slice(0, pos)) if ((ch >= '0' && ch <= '9') || ch === dec) n += 1;
+  return n;
+}
+
+/** 「数字と小数点」を count 個数えたところの位置 */
+export function positionAfterNumberChars(text: string, count: number, locale: string): number {
+  if (count <= 0) return 0;
+  const dec = decimalSeparator(locale);
+  let n = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]!;
+    if ((ch >= '0' && ch <= '9') || ch === dec) n += 1;
+    if (n === count) return i + 1;
+  }
+  return text.length;
+}

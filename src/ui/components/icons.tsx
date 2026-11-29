@@ -159,3 +159,29 @@ export const IconAtm = (p: IconProps): ReactElement => (
     <circle cx="12" cy="16" r="1.8" />
   </Svg>
 );
+export const IconInfo = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5.5M12 7.5v.01" />
+  </Svg>
+);
+export const IconCoins = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <ellipse cx="9" cy="7" rx="5.5" ry="2.5" />
+    <path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" />
+    <path d="M9.5 16.4c.9.4 2.1.6 3.5.6 3 0 5.5-1.1 5.5-2.5v-4c0-1.2-1.7-2.2-4-2.4" />
+    <path d="M18.5 14.5v3.5c0 1.4-2.5 2.5-5.5 2.5-2 0-3.8-.5-4.7-1.3" />
+  </Svg>
+);
+export const IconChecklist = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <path d="m4 7 1.5 1.5L8.5 5.5M4 13.5 5.5 15l3-3" />
+    <path d="M11.5 7.5H20M11.5 14H20M4 19.5h16" />
+  </Svg>
+);
+export const IconSearch = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4.5 4.5" />
+  </Svg>
+);

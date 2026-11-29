@@ -234,7 +234,11 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
         <div className="app">
           <header className="topbar">
             <div className="topbar__row">
-              <h1 className="topbar__title">{t(`tab.${tab}` as MessageKey)}</h1>
+              {/* サービス名（T-012）。どの言語でも同じ名前を出す */}
+              <span className="topbar__brand">
+                <img src="icon-192.png" alt="" width={22} height={22} />
+                Travel FX
+              </span>
               {tab === 'converter' && (
                 <>
                   <button type="button" className="icon-btn" aria-label={t('converter.locate')} onClick={() => void checkLocation(true)}>
@@ -249,6 +253,7 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
                 <IconGear />
               </button>
             </div>
+            <h1 className="topbar__title">{t(`tab.${tab}` as MessageKey)}</h1>
             <StatusChip rates={rates} />
           </header>
 
