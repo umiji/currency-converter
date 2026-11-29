@@ -115,7 +115,7 @@ export function AtmTab(): ReactElement {
           </div>
         )}
         {regionNote && <p className="note">{regionNote}</p>}
-        <p className={label === 'noInfo' ? 'warn' : 'note'}>{t(`atm.after.${label}` as MessageKey, { name })}</p>
+        <p className="note">{t(`atm.after.${label}` as MessageKey, { name })}</p>
       </section>
 
       <h2 className="section-title">{t('atm.aboutTitle')}</h2>
