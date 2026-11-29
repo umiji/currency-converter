@@ -3,7 +3,6 @@ import { useState, type ReactElement } from 'react';
 import { useI18n } from '../i18n';
 import { useApp } from '../state/AppContext';
 import { currencyName } from '../core/currencies';
-import { readNumber } from './tabs/FeeTab';
 import { Sheet } from './components/Sheet';
 import { CurrencyPicker } from './components/CurrencyPicker';
 
@@ -17,9 +16,8 @@ interface SettingsSheetProps {
 }
 
 export function SettingsSheet({ open, onClose, install, installNote }: SettingsSheetProps): ReactElement {
-  const { t, lang, locale } = useI18n();
+  const { t, lang } = useI18n();
   const { settings, updateSettings } = useApp();
-  const [fee, setFee] = useState(String(settings.cardFee));
   const [picking, setPicking] = useState(false);
 
   return (
@@ -41,20 +39,6 @@ export function SettingsSheet({ open, onClose, install, installNote }: SettingsS
             </span>
           </span>
         </button>
-        <div className="field">
-          <label htmlFor="set-fee">{t('settings.cardFee')}</label>
-          <input
-            id="set-fee"
-            className="input"
-            inputMode="decimal"
-            value={fee}
-            onChange={(e) => {
-              setFee(e.target.value.slice(0, 6));
-              const n = readNumber(e.target.value, locale);
-              if (n !== undefined && n >= 0 && n <= 100) updateSettings({ cardFee: n });
-            }}
-          />
-        </div>
         <label className="toggle">
           <span>
             {t('settings.location')}

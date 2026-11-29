@@ -126,7 +126,9 @@ test.describe('日本語・日本の地域', () => {
     await sheet.getByRole('button', { name: '追加' }).click();
     const list = page.getByTestId('fee-compare');
     await expect(list.getByRole('listitem').first()).toContainText('両替所 B'); // 151 円のほうが多く受け取れる
-    await expect(list.getByRole('listitem').first()).toContainText('いちばんお得');
+    // 「最良レート」の札は、いちばん多く受け取れるカードに 1 つだけ付く（T-012）
+    await expect(list.getByRole('listitem').first().getByTestId('fee-best')).toHaveText('最良レート');
+    await expect(page.getByTestId('fee-best')).toHaveCount(1);
     await expect(list).toContainText('空港');
     // 端末の中の保存（IndexedDB）に 2 件書かれたのを確かめてから開き直す（決まった時間は待たない）
     await expect
@@ -216,45 +218,77 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.getByRole('navigation').getByRole('button', { name: 'その他' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('T-011: 海外キャッシングのガイド。国を選ぶ画面からどの国でも選べ、ラベルで出し方が変わる', async ({ page }) => {
+  test('T-012: 海外キャッシングのガイド。共通の内容は折りたたみ、国は検索の欄から選ぶ', async ({ page }) => {
     await page.goto(APP);
     await openTab(page, '海外キャッシング');
-    // 現在地が分からなければアメリカ（チップのタブと同じ）
-    await expect(page.getByRole('button', { name: /国を選択: アメリカ合衆国/ })).toContainText('この国ならではの注意点があります');
+    // 共通の内容は、初めは閉じている
+    await expect(page.getByTestId('atm-steps')).toBeHidden();
+    await page.getByTestId('atm-steps-toggle').click();
     await expect(page.getByTestId('atm-steps').getByRole('listitem')).toHaveCount(10);
     await expect(page.getByTestId('atm-steps')).toContainText('「円で精算」を聞かれたら断る');
+    await page.getByTestId('atm-pitfalls-toggle').click();
     await expect(page.getByTestId('atm-pitfalls')).toContainText('銀行系の ATM を探して引き出してください');
-    await expect(page.getByTestId('atm-interest')).toContainText('1,479');
+    await expect(page.getByTestId('atm-prechecks')).toContainText('カードの差し込み口');
+    // 利息の計算は「かかるお金」の中にあり、金額を変えられる
+    await page.getByRole('group').filter({ hasText: 'かかるお金' }).first().locator('summary').click();
+    await expect(page.getByTestId('atm-interest-result')).toContainText('1,479');
+    await page.getByLabel('借りる額 (JPY)').fill('200000');
+    await expect(page.getByTestId('atm-interest-result')).toContainText('2,959');
 
-    const choose = async (query: string, name: string): Promise<void> => {
-      await page.getByRole('button', { name: /^国を選択:/ }).click();
-      const picker = page.getByRole('dialog', { name: '国を選択' });
-      await picker.getByRole('searchbox').fill(query);
-      await picker.getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
-      await expect(picker).toBeHidden();
+    // 現在地が分からなければ、国は選ばれていない
+    await expect(page.getByTestId('atm-country')).toHaveCount(0);
+    const search = page.getByRole('searchbox', { name: '国名で検索' });
+    const choose = async (name: string): Promise<void> => {
+      await search.fill(name);
+      await page.getByTestId('atm-results').getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
+      await expect(page.getByTestId('atm-results')).toHaveCount(0);
     };
 
-    await choose('タイ', 'タイ');
+    await choose('タイ');
     await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'special');
-    await expect(page.getByRole('heading', { name: 'タイで気をつけること' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'タイの ATM' })).toBeVisible();
     await expect(page.getByTestId('atm-region')).toContainText('250 バーツ');
 
-    await choose('スペイン', 'スペイン');
-    await expect(page.getByRole('heading', { name: 'スペインで気をつけること' })).toBeVisible();
+    await choose('スペイン');
     await expect(page.getByTestId('atm-region')).toContainText('Euronet');
     await expect(page.getByTestId('atm-country')).toContainText('ヨーロッパの観光地に共通の内容です');
 
-    await choose('台湾', '台湾');
+    await choose('台湾');
     await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'general');
-    await expect(page.getByRole('heading', { name: '台湾の ATM' })).toBeVisible();
-    await expect(page.getByTestId('atm-country')).toContainText('台湾では、下の一般的なキャッシング手順で引き出せます');
+    await expect(page.getByTestId('atm-country')).toContainText('台湾では、一般的なキャッシング手順で引き出せます');
 
-    await choose('ブラジル', 'ブラジル');
+    await choose('日本');
     await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'noInfo');
+    await expect(page.getByRole('heading', { name: '日本の ATM' })).toBeVisible();
     await expect(page.getByTestId('atm-region')).toHaveCount(0);
-    await expect(page.getByTestId('atm-country')).toContainText('ブラジルでは、下の一般的なキャッシング手順で引き出せます');
-    await expect(page.getByTestId('atm-country')).not.toContainText('情報はまだありません');
-    await expect(page.getByTestId('atm-steps')).toBeVisible(); // 情報の無い国でも共通の手順は出す
+    await expect(page.getByTestId('atm-country')).toContainText('日本では、一般的なキャッシング手順で引き出せます。現地の ATM の手数料は、引き出す前に画面で確かめてください。');
+  });
+
+  test('T-012: 両替所以外のブロック。カード支払いの手数料はその場で変えられ、ATM キャッシングはガイドへ移る', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('button', { name: '両替', exact: true }).click();
+    await page.getByLabel(/両替する金額/).fill('10000'); // JPY → USD、市場レートで 66.67 USD
+    const other = page.getByTestId('fee-other');
+    await expect(page.getByRole('heading', { name: '両替所以外' })).toBeVisible();
+    await expect(page.getByTestId('fee-card-result')).toContainText('65.04'); // 手数料 2.5%
+    await page.getByTestId('fee-card').click();
+    const sheet = page.getByRole('dialog', { name: 'カード支払いの手数料' });
+    await sheet.getByRole('textbox').fill('1.6');
+    await sheet.getByRole('button', { name: '完了' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByTestId('fee-card-result')).toContainText('65.62');
+    await expect(other).toContainText('手数料 1.6%');
+    // 設定の画面からは、カードの手数料の欄を外した
+    await page.getByRole('button', { name: '設定' }).click();
+    await expect(page.getByRole('dialog', { name: '設定' })).not.toContainText('カード');
+    await page.getByRole('dialog', { name: '設定' }).getByRole('button', { name: '閉じる' }).click();
+    await page.getByTestId('fee-atm').click();
+    await expect(page.locator('h1')).toHaveText('海外キャッシング');
+  });
+
+  test('T-012: ページの上にサービス名を出す', async ({ page }) => {
+    await page.goto(APP);
+    await expect(page.locator('.topbar__brand')).toHaveText('Travel FX');
   });
 
   test('グラフ: 値と期間の切り替え', async ({ page }) => {
@@ -317,7 +351,7 @@ test.describe('現在地からの提案（Chromium）', () => {
     await page.getByRole('button', { name: '現在地の通貨を提案' }).click();
     await page.getByRole('dialog').getByRole('button', { name: '今はしない' }).click();
     await openTab(page, '海外キャッシング');
-    await expect(page.getByRole('button', { name: /国を選択: タイ/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'タイの ATM' })).toBeVisible();
     await expect(page.getByTestId('atm-region')).toContainText('バーツ');
   });
 
