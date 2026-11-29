@@ -247,12 +247,13 @@ test.describe('日本語・日本の地域', () => {
     await choose('台湾', '台湾');
     await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'general');
     await expect(page.getByRole('heading', { name: '台湾の ATM' })).toBeVisible();
-    await expect(page.getByTestId('atm-country')).toContainText('特別な注意点は見つかっていません');
+    await expect(page.getByTestId('atm-country')).toContainText('台湾では、下の一般的なキャッシング手順で引き出せます');
 
     await choose('ブラジル', 'ブラジル');
     await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'noInfo');
     await expect(page.getByTestId('atm-region')).toHaveCount(0);
-    await expect(page.getByTestId('atm-country')).toContainText('ブラジルの個別の情報はまだありません');
+    await expect(page.getByTestId('atm-country')).toContainText('ブラジルでは、下の一般的なキャッシング手順で引き出せます');
+    await expect(page.getByTestId('atm-country')).not.toContainText('情報はまだありません');
     await expect(page.getByTestId('atm-steps')).toBeVisible(); // 情報の無い国でも共通の手順は出す
   });
 
