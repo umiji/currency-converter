@@ -7,7 +7,16 @@ import { readNumber } from './tabs/FeeTab';
 import { Sheet } from './components/Sheet';
 import { CurrencyPicker } from './components/CurrencyPicker';
 
-export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }): ReactElement {
+interface SettingsSheetProps {
+  open: boolean;
+  onClose: () => void;
+  /** インストール・ホーム画面への追加の操作（T-009）。できない環境では渡さない */
+  install?: { label: string; run: () => void };
+  /** 操作が無いときの、インストールの手順の文（Android でブラウザーの合図が来ていないとき） */
+  installNote?: string;
+}
+
+export function SettingsSheet({ open, onClose, install, installNote }: SettingsSheetProps): ReactElement {
   const { t, lang, locale } = useI18n();
   const { settings, updateSettings } = useApp();
   const [fee, setFee] = useState(String(settings.cardFee));
@@ -56,6 +65,16 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
           <input type="checkbox" checked={settings.locationOnOpen} onChange={(e) => updateSettings({ locationOnOpen: e.target.checked })} />
         </label>
       </div>
+      {install && (
+        <div className="card">
+          <button type="button" className="row row--button" onClick={install.run}>
+            <span className="row__main">
+              <span className="row__action">{install.label}</span>
+            </span>
+          </button>
+        </div>
+      )}
+      {!install && installNote && <p className="note">{installNote}</p>}
       <h3 className="section-title">{t('settings.about')}</h3>
       <div className="card card__pad">
         <p style={{ margin: 0 }}>{t('settings.aboutText')}</p>

@@ -6,6 +6,8 @@ import { polyfillCountryFlagEmojis } from 'country-flag-emoji-polyfill';
 import flagFontUrl from 'country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url';
 import './ui/tokens.css';
 import './ui/app.css';
+// インストールの合図（beforeinstallprompt）は画面ができる前に来ることがあるので、先に受け口を作る（T-009）
+import './platform/install';
 import { App } from './ui/App';
 
 function Root(): ReactElement {

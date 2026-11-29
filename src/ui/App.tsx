@@ -7,10 +7,12 @@ import { defaultSettings, validateConverter, validateSettings, type ConverterSta
 import { load, requestPersistence, save } from '../platform/storage';
 import { currentCountry, permissionState } from '../platform/geo';
 import { currentTier, installHint } from '../platform/device';
+import { promptInstall, useInstallState } from '../platform/install';
 import { createEntitlements, tabFlag, type TabId, type Tier } from '../core/entitlements';
 import { countryName, currenciesOfCountry, currencyName, flagEmoji, guessHomeCurrency, initialCurrencies } from '../core/currencies';
 import { StatusChip } from './components/StatusChip';
 import { Alert } from './components/Sheet';
+import { InstallBar, IosInstallSheet, type InstallBarKind } from './components/InstallPrompt';
 import { IconCalc, IconChart, IconConvert, IconExchange, IconGear, IconLocate, IconTip } from './components/icons';
 import { ConverterTab } from './tabs/ConverterTab';
 import { ChartTab } from './tabs/ChartTab';
@@ -28,6 +30,10 @@ const TABS: { id: TabId; icon: (p: { title?: string }) => ReactElement }[] = [
 ];
 
 const INSTALL_SNOOZE_MS = 30 * 24 * 3600e3;
+/** Android で、ブラウザーのインストールの合図をこれだけ待っても来なければ、メニューの手順を出す */
+const INSTALL_PROMPT_WAIT_MS = 3000;
+/** iPhone の手順の小窓を、開いてから少し間を置いて出す（画面が落ち着いてから） */
+const IOS_GUIDE_DELAY_MS = 1200;
 
 interface Suggestion {
   country: string;
@@ -53,6 +59,9 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
   const [toastText, setToastText] = useState<string>();
   const toastTimer = useRef<number | undefined>(undefined);
   const rates = useRates();
+  const install = useInstallState();
+  const [iosGuideOpen, setIosGuideOpen] = useState(false);
+  const [promptWaited, setPromptWaited] = useState(false);
 
   const lang = resolveLang(settings.lang, deviceLanguages);
   const i18n: I18n = useMemo(() => ({ lang, locale, t: makeTranslate(lang) }), [lang, locale]);
@@ -177,20 +186,42 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
     toast,
   };
 
+  // ホーム画面への追加・インストールの案内（R-OFF-05、T-009）。閉じたら 30 日は自動で出さない
   const hint = installHint();
-  const showInstall = hint !== 'none' && (!settings.installDismissedAt || Date.now() - settings.installDismissedAt > INSTALL_SNOOZE_MS);
-  const installBanner = showInstall ? (
-              <div className="banner" data-testid="install-hint">
-                <p>
-                  <strong>{t('install.title')}</strong>
-                  <br />
-                  {t(hint === 'inApp' ? 'install.inApp' : 'install.ios')}
-                </p>
-                <button type="button" className="text-btn" onClick={() => updateSettings({ installDismissedAt: Date.now() })}>
-                  {t('install.dismiss')}
-                </button>
-              </div>
-  ) : null;
+  const installSnoozed = settings.installDismissedAt !== undefined && Date.now() - settings.installDismissedAt <= INSTALL_SNOOZE_MS;
+  const dismissInstall = useCallback(() => updateSettings({ installDismissedAt: Date.now() }), [updateSettings]);
+  let installBarKind: InstallBarKind | undefined;
+  if (hint === 'inApp') installBarKind = 'inApp';
+  else if (install.canPrompt) installBarKind = 'prompt';
+  else if (hint === 'android' && promptWaited && !install.installed) installBarKind = 'android';
+  const showInstallBar = loaded && !installSnoozed && installBarKind !== undefined;
+
+  useEffect(() => {
+    if (hint !== 'android') return;
+    const id = window.setTimeout(() => setPromptWaited(true), INSTALL_PROMPT_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, [hint]);
+
+  // iPhone の Safari では、読み込みが済んだら手順の小窓を出す
+  useEffect(() => {
+    if (!loaded || hint !== 'ios' || installSnoozed) return;
+    const id = window.setTimeout(() => setIosGuideOpen(true), IOS_GUIDE_DELAY_MS);
+    return () => window.clearTimeout(id);
+    // 閉じた直後に installSnoozed が変わっても、もう一度は出さない
+  }, [loaded, hint]);
+
+  const closeIosGuide = (): void => {
+    setIosGuideOpen(false);
+    dismissInstall();
+  };
+  const runInstall = async (): Promise<void> => {
+    const outcome = await promptInstall();
+    // 断られたら、しばらくバーを出さない（ブラウザーのメニューからはいつでも入れられる）
+    if (outcome === 'dismissed') dismissInstall();
+  };
+  const installAction =
+    hint === 'ios' ? { label: t('settings.installIos'), run: () => setIosGuideOpen(true) } : install.canPrompt ? { label: t('settings.install'), run: () => void runInstall() } : undefined;
+
   const visibleTabs = TABS.filter((x) => entitlements.isEnabled(tabFlag(x.id)));
   const suggestionName = suggestion ? currencyName(suggestion.code, lang) : '';
 
@@ -219,6 +250,7 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
           </header>
 
           <main style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            {showInstallBar && installBarKind && <InstallBar kind={installBarKind} onInstall={() => void runInstall()} onDismiss={dismissInstall} />}
             {onUpdate?.available && (
               <div className="banner" role="status" style={{ marginInline: 'var(--space-4)' }}>
                 <p>{t('update.available')}</p>
@@ -227,7 +259,7 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
                 </button>
               </div>
             )}
-            {tab === 'converter' && <ConverterTab editing={editing} footer={installBanner} />}
+            {tab === 'converter' && <ConverterTab editing={editing} />}
             {tab === 'chart' && <ChartTab />}
             {tab === 'fee' && <FeeTab />}
             {tab === 'tip' && <TipTab />}
@@ -244,7 +276,9 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
           </nav>
         </div>
 
-        <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} install={installAction} installNote={hint === 'android' && !install.canPrompt && !install.installed ? t('install.android') : undefined} />
+
+        <IosInstallSheet open={iosGuideOpen && suggestion === undefined} onClose={closeIosGuide} />
 
         <Alert
           open={suggestion !== undefined}

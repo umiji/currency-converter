@@ -1420,3 +1420,224 @@ dialog.alert {
   background: transparent;
   font-size: 1.375rem;
 }
+
+/* ---------- インストールの案内（T-009） ---------- */
+/* Android: 画面上部のバー。どのタブでも同じ位置に出す */
+.install-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) var(--space-4) 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-size: var(--font-subhead);
+}
+
+.install-bar__icon img {
+  display: block;
+  border-radius: 9px;
+}
+
+.install-bar__text {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+
+.install-bar__text span {
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.install-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.install-bar__install {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.install-bar__install svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* iPhone: 手順の小窓 */
+.ios-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block-end: var(--space-4);
+}
+
+.ios-guide__app {
+  border-radius: 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.ios-guide__lead {
+  margin: 0;
+  color: var(--color-label-secondary);
+  font-size: var(--font-subhead);
+  text-align: center;
+}
+
+.ios-steps {
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ios-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-height);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ios-step + .ios-step {
+  border-top: 0.5px solid var(--color-separator);
+}
+
+.ios-step__num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: var(--font-footnote);
+  font-weight: 700;
+}
+
+.ios-step__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ios-step__title {
+  font-weight: 600;
+}
+
+.ios-step__sub {
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.ios-step__icons {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  color: var(--color-accent);
+}
+
+.ios-step__icons svg {
+  width: 26px;
+  height: 26px;
+}
+
+.ios-step__word {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.ios-step__app {
+  border-radius: 7px;
+}
+
+.primary-btn {
+  align-self: stretch;
+  min-height: 50px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-size: var(--font-headline);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 両替所の一覧で、両替する金額が空のときの警告（T-009） */
+.need-amount {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.need-amount svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-block-start: 1px;
+}
+
+.need-amount__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.need-amount__body .link-button {
+  align-self: flex-start;
+}
+
+.tag--warn {
+  margin-inline-start: var(--space-2);
+  background: var(--color-warn-bg);
+  color: var(--color-warn-fg);
+  font-weight: 600;
+}
+
+.fx__row--attention {
+  box-shadow: inset 3px 0 0 var(--color-warn-fg);
+}
+
+/* グラフのタブの通貨の組に添える国旗（T-009） */
+.pair__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.pair__mark {
+  font-size: var(--font-footnote);
+}
+
+.pair__mark.mark--flag {
+  font-size: 1.25rem;
+}
+
+/* 設定の中の、押すと何かが始まる行（青い文字） */
+.row__action {
+  color: var(--color-accent);
+}

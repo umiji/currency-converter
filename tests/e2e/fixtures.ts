@@ -13,9 +13,14 @@ export interface MockOptions {
   ratesFail?: boolean;
   /** /api/rates への通信そのものを失敗させる（圏外と同じ） */
   ratesUnreachable?: boolean;
+  /** インストールの案内を出す。既定では、ホーム画面から開いた扱いにして出さない（案内が操作を塞がないように） */
+  installHints?: boolean;
 }
 
 export async function mockNetwork(context: BrowserContext, opts: MockOptions = {}): Promise<void> {
+  if (!opts.installHints) {
+    await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }));
+  }
   await context.route('**/api/rates', async (route) => {
     if (opts.ratesUnreachable) return route.abort('internetdisconnected');
     if (opts.ratesFail) return route.fulfill({ status: 502, body: '{}' });

@@ -11,7 +11,7 @@ import { cardResult, isExpired, rateFormResult, type FeeResult } from '../../cor
 import { formatAmount, formatMoney, formatPercent, formatRate } from '../../core/format';
 import { parseKeypadNumber, parsePastedNumber } from '../../core/parse';
 import { CurrencyPicker } from '../components/CurrencyPicker';
-import { IconCard, IconChevronDown, IconChevronRight, IconConvert, IconPlus } from '../components/icons';
+import { IconCard, IconChevronDown, IconChevronRight, IconConvert, IconPlus, IconWarn } from '../components/icons';
 import { formatTime } from '../components/StatusChip';
 import { CurrencyMark } from '../components/CurrencyMark';
 import { badgeTone, formAffixes, ShopSheet, signedPercent } from './ShopSheet';
@@ -45,6 +45,7 @@ export function FeeTab(): ReactElement {
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const [now] = useState(() => Date.now());
+  const giveInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void load('fee', validateFee).then((s) => {
@@ -85,6 +86,8 @@ export function FeeTab(): ReactElement {
   const withResult = sorted.filter((r) => r.result);
   const bestKey = withResult.length > 1 ? withResult[0]!.key : undefined;
   const canAdd = pairShops.length < Math.min(20, entitlements.limit('fee.maxComparisons'));
+  // 両替所のレートを先に入れ、両替する金額が空のままのときは、金額を入れるよう促す（T-009）
+  const needAmount = pairShops.length > 0 && giveText.trim() === '';
 
   const editing = sheet?.kind === 'edit' ? state.shops.find((s) => s.id === sheet.id) : undefined;
   const openSheet = (target: SheetTarget): void => {
@@ -120,10 +123,14 @@ export function FeeTab(): ReactElement {
       {rateLine && <p className="fx-rateline num">{rateLine}</p>}
 
       <div className="card fx">
-        <div className="fx__row">
+        <div className={`fx__row${needAmount ? ' fx__row--attention' : ''}`}>
           <label className="fx__field">
-            <span className="fx__label">{t('fee.give')}</span>
+            <span className="fx__label">
+              {t('fee.give')}
+              {needAmount && <span className="tag tag--warn">{t('fee.giveEmpty')}</span>}
+            </span>
             <input
+              ref={giveInput}
               className="fx__input num"
               inputMode="decimal"
               autoComplete="off"
@@ -171,6 +178,18 @@ export function FeeTab(): ReactElement {
         </>
       ) : (
         <>
+          {needAmount && (
+            <div className="warn need-amount" role="status" data-testid="fee-need-amount">
+              <IconWarn />
+              <span className="need-amount__body">
+                <strong>{t('fee.needAmountTitle')}</strong>
+                <span>{t('fee.needAmountText')}</span>
+                <button type="button" className="link-button" onClick={() => giveInput.current?.focus()}>
+                  {t('fee.needAmountAction')}
+                </button>
+              </span>
+            </div>
+          )}
           <ul className="list card" data-testid="fee-compare">
             {sorted.map((row, i) => (
               <li key={row.key}>

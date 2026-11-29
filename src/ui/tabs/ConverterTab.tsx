@@ -40,7 +40,7 @@ interface EditState {
   fresh: boolean;
 }
 
-export function ConverterTab({ editing, footer }: { editing: boolean; footer?: React.ReactNode }): ReactElement {
+export function ConverterTab({ editing }: { editing: boolean }): ReactElement {
   const { t, lang, locale } = useI18n();
   const { rates, converter, setConverter, entitlements, country, toast, settings } = useApp();
   const [edit, setEdit] = useState<EditState>({ text: '', fresh: true });
@@ -222,7 +222,6 @@ export function ConverterTab({ editing, footer }: { editing: boolean; footer?: R
             {t(rates.stored.payload.source === 'oxr' ? 'status.source.oxr' : 'status.source.frankfurter')}
           </p>
         )}
-        {footer}
         <AdSlotPlaceholder />
       </div>
       {!editing && <Keypad layout="converter" onKey={onKey} />}
