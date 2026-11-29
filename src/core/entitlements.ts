@@ -7,7 +7,7 @@ export type Tier = 'free' | 'pro';
 export const CHART_RANGES = ['7d', '1m', '3m', '6m', '1y', '2y', '5y'] as const;
 export type ChartRange = (typeof CHART_RANGES)[number];
 
-export type TabId = 'converter' | 'chart' | 'fee' | 'tip' | 'calc';
+export type TabId = 'converter' | 'chart' | 'fee' | 'tip' | 'calc' | 'atm';
 
 type FlagRule = { kind: 'flag'; free: boolean; pro: boolean };
 type SetRule<T extends string> = { kind: 'set'; free: readonly T[]; pro: readonly T[] };
@@ -19,6 +19,7 @@ export interface Policy {
   'tab.fee': FlagRule;
   'tab.tip': FlagRule;
   'tab.calc': FlagRule;
+  'tab.atm': FlagRule;
   'chart.ranges': SetRule<ChartRange>;
   'converter.maxCurrencies': LimitRule;
   'fee.maxComparisons': LimitRule;
@@ -39,6 +40,7 @@ export const DEFAULT_POLICY: Policy = {
   'tab.fee': { kind: 'flag', free: true, pro: true },
   'tab.tip': { kind: 'flag', free: true, pro: true },
   'tab.calc': { kind: 'flag', free: true, pro: true },
+  'tab.atm': { kind: 'flag', free: true, pro: true },
   'chart.ranges': { kind: 'set', free: CHART_RANGES, pro: CHART_RANGES },
   'converter.maxCurrencies': { kind: 'limit', free: Infinity, pro: Infinity },
   'fee.maxComparisons': { kind: 'limit', free: Infinity, pro: Infinity },

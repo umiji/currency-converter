@@ -145,3 +145,17 @@ export const IconDownload = (p: IconProps): ReactElement => (
     <path d="M5 19h14" />
   </Svg>
 );
+export const IconCheck = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Svg>
+);
+/** ATM（機械の差し込み口から紙幣が出る形） */
+export const IconAtm = (p: IconProps): ReactElement => (
+  <Svg {...p}>
+    <rect x="3" y="3.5" width="18" height="8" rx="2" />
+    <path d="M7 7.5h10" />
+    <path d="M7 11.5v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8" />
+    <circle cx="12" cy="16" r="1.8" />
+  </Svg>
+);

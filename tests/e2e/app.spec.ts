@@ -1,6 +1,6 @@
 // 画面を通した試験（受け入れ基準 AC-xx に対応）。外部への通信は偽の応答に置き換える。
 import AxeBuilder from '@axe-core/playwright';
-import { expect, mockNetwork, press, test } from './fixtures';
+import { expect, mockNetwork, openTab, press, test } from './fixtures';
 
 const APP = '/app/';
 
@@ -48,7 +48,7 @@ test.describe('日本語・日本の地域', () => {
 
   test('AC-15a・AC-16: 電卓の括弧とパーセント、換算へ送る', async ({ page }) => {
     await page.goto(APP);
-    await page.getByRole('button', { name: '電卓' }).click();
+    await openTab(page, '電卓');
     await press(page, ['開き括弧', '2', '足す', '3', '閉じ括弧', '掛ける', '4']);
     await expect(page.getByTestId('calc-result')).toHaveText('20');
     await press(page, ['クリア', '1', '0', '0', '足す', '1', '0', 'パーセント']);
@@ -201,6 +201,61 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.locator('.pair__btn').last()).toContainText('🇯🇵');
   });
 
+  test('T-010: 「その他」でサイドバーが開き、機能の一覧から開ける。戻るでサイドバーだけ閉じる', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('navigation').getByRole('button', { name: 'その他' }).click();
+    const drawer = page.getByRole('dialog', { name: 'その他' });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('button', { name: /^電卓/ })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: /^海外キャッシング/ })).toBeVisible();
+    await page.goBack();
+    await expect(drawer).toBeHidden();
+    await expect(page.locator('h1')).toHaveText('換算');
+    await openTab(page, '海外キャッシング');
+    await expect(page.locator('h1')).toHaveText('海外キャッシング');
+    await expect(page.getByRole('navigation').getByRole('button', { name: 'その他' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('T-011: 海外キャッシングのガイド。国を選ぶ画面からどの国でも選べ、ラベルで出し方が変わる', async ({ page }) => {
+    await page.goto(APP);
+    await openTab(page, '海外キャッシング');
+    // 現在地が分からなければアメリカ（チップのタブと同じ）
+    await expect(page.getByRole('button', { name: /国を選択: アメリカ合衆国/ })).toContainText('この国ならではの注意点があります');
+    await expect(page.getByTestId('atm-steps').getByRole('listitem')).toHaveCount(10);
+    await expect(page.getByTestId('atm-steps')).toContainText('「円で精算」を聞かれたら断る');
+    await expect(page.getByTestId('atm-pitfalls')).toContainText('銀行系の ATM を探して引き出してください');
+    await expect(page.getByTestId('atm-interest')).toContainText('1,479');
+
+    const choose = async (query: string, name: string): Promise<void> => {
+      await page.getByRole('button', { name: /^国を選択:/ }).click();
+      const picker = page.getByRole('dialog', { name: '国を選択' });
+      await picker.getByRole('searchbox').fill(query);
+      await picker.getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
+      await expect(picker).toBeHidden();
+    };
+
+    await choose('タイ', 'タイ');
+    await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'special');
+    await expect(page.getByRole('heading', { name: 'タイで気をつけること' })).toBeVisible();
+    await expect(page.getByTestId('atm-region')).toContainText('250 バーツ');
+
+    await choose('スペイン', 'スペイン');
+    await expect(page.getByRole('heading', { name: 'スペインで気をつけること' })).toBeVisible();
+    await expect(page.getByTestId('atm-region')).toContainText('Euronet');
+    await expect(page.getByTestId('atm-country')).toContainText('ヨーロッパの観光地に共通の内容です');
+
+    await choose('台湾', '台湾');
+    await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'general');
+    await expect(page.getByRole('heading', { name: '台湾の ATM' })).toBeVisible();
+    await expect(page.getByTestId('atm-country')).toContainText('特別な注意点は見つかっていません');
+
+    await choose('ブラジル', 'ブラジル');
+    await expect(page.getByTestId('atm-country')).toHaveAttribute('data-label', 'noInfo');
+    await expect(page.getByTestId('atm-region')).toHaveCount(0);
+    await expect(page.getByTestId('atm-country')).toContainText('ブラジルの個別の情報はまだありません');
+    await expect(page.getByTestId('atm-steps')).toBeVisible(); // 情報の無い国でも共通の手順は出す
+  });
+
   test('グラフ: 値と期間の切り替え', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: 'チャート' }).click();
@@ -212,8 +267,8 @@ test.describe('日本語・日本の地域', () => {
 
   test('AC-18: アクセシビリティの自動検査で、重大な違反が無い（全部のタブ）', async ({ page }) => {
     await page.goto(APP);
-    for (const tab of ['換算', 'チャート', '両替', 'チップ', '電卓']) {
-      await page.getByRole('navigation').getByRole('button', { name: tab, exact: true }).click();
+    for (const tab of ['換算', 'チャート', '両替', 'チップ', '電卓', '海外キャッシング']) {
+      await openTab(page, tab);
       await page.waitForTimeout(200);
       const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
       const serious = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
@@ -225,8 +280,8 @@ test.describe('日本語・日本の地域', () => {
     const hosts = new Set<string>();
     page.on('request', (req) => hosts.add(new URL(req.url()).host));
     await page.goto(APP);
-    for (const tab of ['チャート', '両替', 'チップ', '電卓', '換算']) {
-      await page.getByRole('navigation').getByRole('button', { name: tab, exact: true }).click();
+    for (const tab of ['チャート', '両替', 'チップ', '電卓', '海外キャッシング', '換算']) {
+      await openTab(page, tab);
     }
     await page.waitForTimeout(500);
     expect([...hosts].sort()).toEqual(['api.frankfurter.dev', 'localhost:4173'].filter((h) => hosts.has(h)).sort());
@@ -254,6 +309,15 @@ test.describe('現在地からの提案（Chromium）', () => {
     await expect(page.getByTestId('row-THB')).toHaveCount(1);
     await page.getByRole('navigation').getByRole('button', { name: 'チップ' }).click();
     await expect(page.getByRole('button', { name: /国を選択: タイ/ })).toBeVisible();
+  });
+
+  test('T-010: タイにいると、海外キャッシングのガイドはタイを選んだ状態で開く', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('button', { name: '現在地の通貨を提案' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: '今はしない' }).click();
+    await openTab(page, '海外キャッシング');
+    await expect(page.getByRole('button', { name: /国を選択: タイ/ })).toBeVisible();
+    await expect(page.getByTestId('atm-region')).toContainText('バーツ');
   });
 
   test('AC-12a: 断った国では、開き直しても尋ねない', async ({ page }) => {
@@ -358,7 +422,7 @@ test.describe('レートの状態', () => {
     await page.goto(APP);
     await expect(page.getByText('レートがまだありません')).toBeVisible();
     await expect(page.getByTestId('rate-status')).toHaveText('レートを読み込めていません');
-    await page.getByRole('navigation').getByRole('button', { name: '電卓' }).click();
+    await openTab(page, '電卓');
     await press(page, ['2', '足す', '2']);
     await expect(page.getByTestId('calc-result')).toHaveText('4');
   });
@@ -399,8 +463,8 @@ test.describe('オフライン（AC-03・AC-18、Chromium）', () => {
     await page.getByTestId('row-JPY').getByRole('button').click();
     await press(page, ['3', '0', '0']);
     await expect(page.getByTestId('amount-USD')).toHaveText('2.00');
-    for (const tab of ['チャート', '両替', 'チップ', '電卓']) {
-      await page.getByRole('navigation').getByRole('button', { name: tab, exact: true }).click();
+    for (const tab of ['チャート', '両替', 'チップ', '電卓', '海外キャッシング']) {
+      await openTab(page, tab);
       await expect(page.locator('h1')).toHaveText(tab);
     }
   });

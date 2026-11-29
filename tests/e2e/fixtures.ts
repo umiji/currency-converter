@@ -63,3 +63,19 @@ export async function press(page: import('@playwright/test').Page, keys: string[
   const pad = page.getByRole('group', { name: 'keypad' });
   for (const k of keys) await pad.getByRole('button', { name: k, exact: true }).click();
 }
+
+/** 「その他」のサイドバーに並ぶ機能（T-010） */
+const MORE_PAGES = new Set(['電卓', '海外キャッシング', 'Calculator', 'ATM cash']);
+
+/** 下のタブ、または「その他」のサイドバーから機能を開く */
+export async function openTab(page: import('@playwright/test').Page, name: string): Promise<void> {
+  const nav = page.getByRole('navigation');
+  if (!MORE_PAGES.has(name)) {
+    await nav.getByRole('button', { name, exact: true }).click();
+    return;
+  }
+  await nav.getByRole('button', { name: /^(その他|More)$/ }).click();
+  const drawer = page.getByRole('dialog', { name: /^(その他|More)$/ });
+  await drawer.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await expect(drawer).toBeHidden();
+}

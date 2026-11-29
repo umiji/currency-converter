@@ -13,20 +13,22 @@ import { countryName, currenciesOfCountry, currencyName, flagEmoji, guessHomeCur
 import { StatusChip } from './components/StatusChip';
 import { Alert } from './components/Sheet';
 import { InstallBar, IosInstallSheet, type InstallBarKind } from './components/InstallPrompt';
-import { IconCalc, IconChart, IconConvert, IconExchange, IconGear, IconLocate, IconTip } from './components/icons';
+import { IconChart, IconConvert, IconExchange, IconGear, IconLocate, IconMore, IconTip } from './components/icons';
 import { ConverterTab } from './tabs/ConverterTab';
 import { ChartTab } from './tabs/ChartTab';
 import { FeeTab } from './tabs/FeeTab';
 import { TipTab } from './tabs/TipTab';
 import { CalcTab } from './tabs/CalcTab';
+import { AtmTab } from './tabs/AtmTab';
+import { MoreDrawer, MORE_TABS } from './MoreDrawer';
 import { SettingsSheet } from './SettingsSheet';
 
+/** 下のタブに並べる機能。残りは「その他」のサイドバーに並べる（T-010、MoreDrawer.tsx） */
 const TABS: { id: TabId; icon: (p: { title?: string }) => ReactElement }[] = [
   { id: 'converter', icon: IconConvert },
   { id: 'chart', icon: IconChart },
   { id: 'fee', icon: IconExchange },
   { id: 'tip', icon: IconTip },
-  { id: 'calc', icon: IconCalc },
 ];
 
 const INSTALL_SNOOZE_MS = 30 * 24 * 3600e3;
@@ -53,6 +55,7 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
   const [tab, setTab] = useState<TabId>('converter');
   const [editing, setEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [tier, setTier] = useState<Tier>('free');
   const [country, setCountry] = useState<string>();
   const [suggestion, setSuggestion] = useState<Suggestion>();
@@ -264,6 +267,7 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
             {tab === 'fee' && <FeeTab />}
             {tab === 'tip' && <TipTab />}
             {tab === 'calc' && <CalcTab />}
+            {tab === 'atm' && <AtmTab />}
           </main>
 
           <nav className="tabbar" aria-label="tabs">
@@ -273,8 +277,30 @@ export function App({ onUpdate }: { onUpdate?: { available: boolean; apply: () =
                 {t(`tab.${id}` as MessageKey)}
               </button>
             ))}
+            <button
+              type="button"
+              className="tabbar__btn"
+              aria-current={MORE_TABS.has(tab) ? 'page' : undefined}
+              aria-expanded={moreOpen}
+              aria-haspopup="dialog"
+              onClick={() => setMoreOpen(true)}
+            >
+              <IconMore />
+              {t('tab.more')}
+            </button>
           </nav>
         </div>
+
+        <MoreDrawer
+          open={moreOpen}
+          current={tab}
+          isEnabled={(id) => entitlements.isEnabled(tabFlag(id))}
+          onPick={(id) => {
+            setMoreOpen(false);
+            goTab(id);
+          }}
+          onClose={() => setMoreOpen(false)}
+        />
 
         <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} install={installAction} installNote={hint === 'android' && !install.canPrompt && !install.installed ? t('install.android') : undefined} />
 

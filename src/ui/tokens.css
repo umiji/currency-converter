@@ -19,6 +19,7 @@
   --color-bad: #c4261d;
   --color-warn-bg: #fff4d6;
   --color-warn-fg: #7a4d00;
+  --color-bad-bg: #fdecea; /* 損しやすい点の背景。--color-bad の文字で 5.0:1 */
   --color-key: #ffffff;
   --color-key-op: #e4e4ea;
   --color-overlay: rgba(0, 0, 0, 0.35);
@@ -87,6 +88,7 @@
     --color-bad: #ff6961;
     --color-warn-bg: #3d2e00;
     --color-warn-fg: #ffd66b;
+    --color-bad-bg: #3b1513;
     --color-key: #2c2c2e;
     --color-key-op: #3a3a3c;
     --color-overlay: rgba(0, 0, 0, 0.6);
