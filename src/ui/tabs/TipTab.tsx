@@ -6,6 +6,7 @@ import { useApp } from '../../state/AppContext';
 import { TIP_SCENES, TIPS_CHECKED_DATE, suggestedPercents, tipResult, tipSource, tipsFor, type SceneCustom, type TipLevel, type TipScene } from '../../core/tip';
 import { countryName, currenciesOfCountry, flagEmoji } from '../../core/currencies';
 import { CurrencyMark } from '../components/CurrencyMark';
+import { NumberInput } from '../components/NumberInput';
 import { crossRate } from '../../core/rates';
 import { formatMoney } from '../../core/format';
 import { readNumber } from './FeeTab';
@@ -138,14 +139,7 @@ export function TipTab(): ReactElement {
         <div className="fx__row">
           <label className="fx__field">
             <span className="fx__label">{t('tip.bill')}</span>
-            <input
-              className="fx__input num"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0"
-              value={bill}
-              onChange={(e) => setBill(e.target.value.slice(0, 20))}
-            />
+            <NumberInput className="fx__input num" placeholder="0" locale={locale} value={bill} onValueChange={setBill} />
           </label>
           <span className="fx__currency fx__currency--static">
             <CurrencyMark code={currency} locale={locale} className="fx__symbol" />

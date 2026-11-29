@@ -7,7 +7,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useI18n } from '../../i18n';
 import { useApp } from '../../state/AppContext';
 import { convert } from '../../core/rates';
-import { decimalSeparator, formatAmount } from '../../core/format';
+import { decimalSeparator, formatAmount, groupExpressionDisplay } from '../../core/format';
 import { parseKeypadNumber, parsePastedNumber } from '../../core/parse';
 import { evaluate, isExpression, toDisplayNumber } from '../../core/calc/evaluate';
 import { currencyName } from '../../core/currencies';
@@ -186,7 +186,7 @@ export function ConverterTab({ editing }: { editing: boolean }): ReactElement {
               {converter.codes.map((code, i) => {
                 const isActive = code === converter.active;
                 const v = valueOf(code);
-                const shown = isActive && !edit.fresh ? edit.text : v === undefined ? t('common.dash') : formatAmount(v, code, locale);
+                const shown = isActive && !edit.fresh ? groupExpressionDisplay(edit.text, locale) : v === undefined ? t('common.dash') : formatAmount(v, code, locale);
                 return (
                   <CurrencyRow
                     key={code}

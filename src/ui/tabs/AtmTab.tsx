@@ -29,6 +29,7 @@ import {
 } from '../../data/atmGuide';
 import { IconAtm, IconChecklist, IconChevronRight, IconCoins, IconInfo, IconSearch, IconWarn } from '../components/icons';
 import { readNumber } from './FeeTab';
+import { NumberInput } from '../components/NumberInput';
 
 function pick(text: Text, lang: Lang): string {
   return text[lang];
@@ -274,7 +275,7 @@ function InterestCalculator(): ReactElement {
         <label className="form-row">
           <span>{t('atm.interestAmount')}</span>
           <span className="pct-field">
-            <input className="calc-box__input num" inputMode="decimal" autoComplete="off" aria-label={`${t('atm.interestAmount')} (${home})`} value={amount} onChange={(e) => setAmount(e.target.value.slice(0, 15))} />
+            <NumberInput className="calc-box__input num" aria-label={`${t('atm.interestAmount')} (${home})`} locale={locale} value={amount} onValueChange={setAmount} />
             <span aria-hidden>{home}</span>
           </span>
         </label>

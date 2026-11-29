@@ -13,6 +13,7 @@ import { parseKeypadNumber, parsePastedNumber } from '../../core/parse';
 import { CurrencyPicker } from '../components/CurrencyPicker';
 import { IconAtm, IconCard, IconChevronDown, IconChevronRight, IconConvert, IconPlus, IconWarn } from '../components/icons';
 import { Sheet } from '../components/Sheet';
+import { NumberInput } from '../components/NumberInput';
 import { formatTime } from '../components/StatusChip';
 import { CurrencyMark } from '../components/CurrencyMark';
 import { badgeTone, formAffixes, ShopSheet, signedPercent } from './ShopSheet';
@@ -133,14 +134,13 @@ export function FeeTab(): ReactElement {
               {t('fee.give')}
               {needAmount && <span className="tag tag--warn">{t('fee.giveEmpty')}</span>}
             </span>
-            <input
-              ref={giveInput}
+            <NumberInput
+              inputRef={giveInput}
               className="fx__input num"
-              inputMode="decimal"
-              autoComplete="off"
               placeholder="0"
+              locale={locale}
               value={giveText}
-              onChange={(e) => setState((s) => ({ ...s, base: 'give', give: e.target.value.slice(0, 20) }))}
+              onValueChange={(v) => setState((s) => ({ ...s, base: 'give', give: v }))}
             />
           </label>
           {currencyButton(from, 'from')}
@@ -148,13 +148,12 @@ export function FeeTab(): ReactElement {
         <div className="fx__row">
           <label className="fx__field">
             <span className="fx__label">{t('fee.reference')}</span>
-            <input
+            <NumberInput
               className="fx__input num"
-              inputMode="decimal"
-              autoComplete="off"
               placeholder="0"
+              locale={locale}
               value={receiveText}
-              onChange={(e) => setState((s) => ({ ...s, base: 'receive', receive: e.target.value.slice(0, 20) }))}
+              onValueChange={(v) => setState((s) => ({ ...s, base: 'receive', receive: v }))}
             />
           </label>
           {currencyButton(to, 'to')}

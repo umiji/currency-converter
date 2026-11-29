@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react';
 import { useI18n } from '../../i18n';
 import { useApp } from '../../state/AppContext';
 import { evaluate, toDisplayNumber } from '../../core/calc/evaluate';
-import { currencyDigits, decimalSeparator } from '../../core/format';
+import { currencyDigits, decimalSeparator, groupExpressionDisplay } from '../../core/format';
 import { Keypad, type KeypadKey } from '../components/Keypad';
 
 const OPS = new Set(['+', '−', '×', '÷']);
@@ -60,7 +60,7 @@ export function CalcTab(): ReactElement {
       <div className="content content--with-keypad" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
         <div className="card card__pad calc-display">
           <div className="note num" style={{ margin: 0, minHeight: '1.4em', overflowX: 'auto', whiteSpace: 'nowrap' }} data-testid="calc-expr">
-            <bdi>{expr || '0'}</bdi>
+            <bdi>{expr ? groupExpressionDisplay(expr, locale) : '0'}</bdi>
           </div>
           <div className="hero num" aria-live="polite" data-testid="calc-result">
             {resultText || (expr === '' ? '0' : '…')}

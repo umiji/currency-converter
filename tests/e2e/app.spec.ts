@@ -18,7 +18,7 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.getByTestId('rate-status')).toContainText('時点');
     await page.getByTestId('row-JPY').getByRole('button').click();
     await press(page, ['1', '0', '0', '0', '0']);
-    await expect(page.getByTestId('amount-JPY')).toContainText('10000');
+    await expect(page.getByTestId('amount-JPY')).toContainText('10,000'); // 打っている間も桁区切りを出す（T-013）
     await expect(page.getByTestId('amount-USD')).toHaveText('66.67');
   });
 
@@ -289,6 +289,24 @@ test.describe('日本語・日本の地域', () => {
   test('T-012: ページの上にサービス名を出す', async ({ page }) => {
     await page.goto(APP);
     await expect(page.locator('.topbar__brand')).toHaveText('Travel FX');
+  });
+
+  test('T-013: 数を入れる欄に、打つたびに桁区切りが入る', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('button', { name: '両替', exact: true }).click();
+    const give = page.getByLabel(/両替する金額/);
+    await give.pressSequentially('1234567');
+    await expect(give).toHaveValue('1,234,567');
+    await give.press('Backspace');
+    await expect(give).toHaveValue('123,456');
+    await give.pressSequentially('.5');
+    await expect(give).toHaveValue('123,456.5');
+    // 区切り入りでも計算に使える（受取額の欄に市場レートでの額が出る）
+    await expect(page.getByLabel(/受取額/)).not.toHaveValue('');
+    // 電卓の式の表示も区切る
+    await openTab(page, '電卓');
+    await press(page, ['1', '2', '0', '0', '0', '掛ける', '3']);
+    await expect(page.getByTestId('calc-expr')).toHaveText('12,000×3');
   });
 
   test('グラフ: 値と期間の切り替え', async ({ page }) => {
