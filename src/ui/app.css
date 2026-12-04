@@ -2099,3 +2099,79 @@ dialog.drawer::backdrop {
   font-weight: 700;
   line-height: 1.4;
 }
+
+/* ---------- 両替所ごとのカード（T-014） ----------
+   1 つの両替所に、出す通貨ごとのレートを並べる。上に名前、下に「通貨を追加」 */
+.shop-group__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+}
+
+.shop-group__name {
+  overflow: hidden;
+  font-size: var(--font-headline);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shop-group__rates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-group__rates > li {
+  border-block-start: 0.5px solid var(--color-separator);
+}
+
+.shop-group__rates .swipe__front {
+  padding-inline-end: var(--space-3);
+}
+
+.shop-group > .add-row--sub {
+  gap: var(--space-2);
+  border-block-start: 0.5px solid var(--color-separator);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  color: var(--color-accent);
+  font-size: var(--font-subhead);
+}
+
+.shop-group > .add-row--sub svg {
+  width: 18px;
+  height: 18px;
+}
+
+.shop-group__rates > li:last-child:last-of-type .swipe {
+  border-end-start-radius: var(--radius-card);
+  border-end-end-radius: var(--radius-card);
+}
+
+.rate-row__pair {
+  font-size: var(--font-body);
+  font-weight: 600;
+}
+
+.shop-row__amount--best {
+  color: var(--color-good);
+}
+
+/* 板の「出す通貨」の行 */
+.pair-row svg:last-child {
+  width: 14px;
+  height: 14px;
+  color: var(--color-label-tertiary);
+}
+
+.pair-row__label {
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.pair-row__code {
+  font-size: var(--font-body);
+  font-weight: 600;
+}

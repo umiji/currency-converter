@@ -1,13 +1,16 @@
-// 両替所の記録を追加・編集する、下から出る板（T-005、docs/exchange-tab-redesign.md 8.1 節）。
-// 上から: 受取額のプレビュー → 店頭のレートの欄と表示の形 → 名前。
+// 両替所のレートを追加・編集する、下から出る板（T-005、T-014）。
+// 上から: 名前 → 通貨の組（出す通貨を選べる） → 店頭のレートの欄と表示の形 → 受取額のプレビュー。
 import { useState, type ReactElement } from 'react';
 import { useI18n, type MessageKey } from '../../i18n';
-import { defaultForm, nextLetter, RATE_FORMS, rateFormResult, suggestForm, type RateForm } from '../../core/fee';
+import { boardColumn, defaultForm, nextLetter, RATE_FORMS, rateFormResult, suggestForm, type RateForm } from '../../core/fee';
 import { formatMoney, formatPercent, formatRate } from '../../core/format';
-import type { ShopEntry } from '../../state/settings';
+import type { Shop, ShopRate } from '../../state/settings';
+import { currencyName } from '../../core/currencies';
+import { CurrencyMark } from '../components/CurrencyMark';
+import { CurrencyPicker } from '../components/CurrencyPicker';
 import { Sheet } from '../components/Sheet';
 import { NumberInput } from '../components/NumberInput';
-import { IconUpDown } from '../components/icons';
+import { IconChevronRight, IconUpDown } from '../components/icons';
 import { readNumber } from './FeeTab';
 
 let idSeq = 0;
@@ -51,43 +54,64 @@ export function signedPercent(lossPercent: number, locale: string, digits: numbe
   return lossPercent > 0 ? `−${abs}` : `+${abs}`;
 }
 
+/** 板の使い方。新しい両替所を足す・両替所に通貨を足す・1 つのレートを直す（T-014） */
+export type ShopSheetMode = { kind: 'newShop' } | { kind: 'addRate'; shopId: string } | { kind: 'edit'; shopId: string; rateId: string };
+
 interface ShopSheetProps {
   open: boolean;
-  from: string;
+  mode: ShopSheetMode;
+  /** 受け取る通貨（両替のタブの上の組の to） */
   to: string;
+  /** 両替のタブの上の組の from。「受け取った金額」の形は、出す通貨がこれと同じときだけ使える */
+  compareFrom: string;
   home: string;
-  /** 市場レート（1 from あたり何 to か） */
-  refRate: number | undefined;
-  give: number | undefined;
-  /** 編集するときの記録。追加のときは undefined */
-  entry: ShopEntry | undefined;
+  /** いる国の通貨（店頭の掲示の通貨とみなす。分からなければ undefined） */
+  local: string | undefined;
+  /** 出す通貨ごとの、市場レート（1 from あたり何 to か）と、両替する金額と同じ価値の額 */
+  quote: (from: string) => { refRate: number | undefined; give: number | undefined };
+  /** 足す・直す両替所（新しい両替所のときは undefined） */
+  shop: Shop | undefined;
+  /** 新しい組の、出す通貨の最初の候補 */
+  defaultFrom: string;
   usedLetters: readonly string[];
-  onSave: (entry: ShopEntry) => void;
-  onDelete: (id: string) => void;
+  recent: readonly string[];
+  onSave: (shop: Shop) => void;
+  onDelete: (shopId: string, rateId: string) => void;
   onClose: () => void;
 }
 
-export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLetters, onSave, onDelete, onClose }: ShopSheetProps): ReactElement {
-  const { t, locale } = useI18n();
-  const [form, setForm] = useState<RateForm>(entry?.form ?? defaultForm(from, to, home));
-  const [value, setValue] = useState(entry?.value ?? '');
-  const [name, setName] = useState(entry?.name ?? '');
-  const letter = entry?.letter ?? nextLetter(usedLetters);
+export function ShopSheet({ open, mode, to, compareFrom, home, local, quote, shop, defaultFrom, usedLetters, recent, onSave, onDelete, onClose }: ShopSheetProps): ReactElement {
+  const { t, lang, locale } = useI18n();
+  const rate = mode.kind === 'edit' ? shop?.rates.find((r) => r.id === mode.rateId) : undefined;
+  const [from, setFrom] = useState(rate?.from ?? defaultFrom);
+  const [form, setForm] = useState<RateForm>(rate?.form ?? defaultForm(rate?.from ?? defaultFrom, to, home, local));
+  const [value, setValue] = useState(rate?.value ?? '');
+  const [name, setName] = useState(shop?.name ?? '');
+  const [picking, setPicking] = useState(false);
+  const letter = shop?.letter ?? nextLetter(usedLetters);
   const defaultName = t('fee.shopDefault', { n: letter });
 
+  // この両替所の、同じ受け取る通貨のほかのレートの出す通貨（同じ組を 2 つ作らない）
+  const takenFroms = (shop?.rates ?? []).filter((r) => r.to === to && r.id !== rate?.id).map((r) => r.from);
+  const duplicate = takenFroms.includes(from);
+  const sameCurrency = from === to;
+  const forms = from === compareFrom ? RATE_FORMS : RATE_FORMS.filter((f) => f !== 'received');
+
+  const { refRate, give } = quote(from);
   const v = readNumber(value, locale);
-  const isValid = v !== undefined && (form === 'received' ? v >= 0 : v > 0);
+  const isValid = v !== undefined && (form === 'received' ? v >= 0 : v > 0) && !duplicate && !sameCurrency;
   const suggestion = refRate !== undefined && v !== undefined ? suggestForm(form, v, refRate) : undefined;
   // 形の取り違えが疑われる間は、桁外れの受取額を大きく出さない
-  const result = give !== undefined && refRate !== undefined && v !== undefined && !suggestion ? rateFormResult(give, refRate, form, v) : undefined;
+  const result = give !== undefined && refRate !== undefined && v !== undefined && !suggestion && !sameCurrency ? rateFormResult(give, refRate, form, v) : undefined;
   const { prefix, suffix } = formAffixes(form, from, to);
   const market = refRate === undefined ? undefined : marketValue(form, refRate, give);
   const formLabel = (f: RateForm): string => t(`fee.form.${f}` as MessageKey, { from, to });
 
+  const column = boardColumn(from, to, home, local);
   let hint: string;
   if (form === 'received') hint = t('fee.hintReceived');
-  else if (to === home && from !== home) hint = t('fee.hintBuy', { code: from });
-  else hint = t('fee.hintSell', { code: to });
+  else if (column.side === 'buy') hint = t('fee.hintBuy', { code: column.code });
+  else hint = t('fee.hintSell', { code: column.code });
 
   let diff: string | undefined;
   if (result) {
@@ -99,12 +123,60 @@ export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLett
 
   const save = (): void => {
     if (!isValid) return;
-    onSave({ id: entry?.id ?? newId(), letter, name: name.trim(), form, value: value.trim(), from, to, savedAt: Date.now() });
+    const nextRate: ShopRate = { id: rate?.id ?? newId(), from, to, form, value: value.trim(), savedAt: Date.now() };
+    const base: Shop = shop ?? { id: newId(), letter, name: '', rates: [] };
+    const rates = rate ? base.rates.map((r) => (r.id === rate.id ? nextRate : r)) : [...base.rates, nextRate];
+    onSave({ ...base, name: name.trim(), rates });
   };
 
+  const changeFrom = (code: string): void => {
+    setFrom(code);
+    setPicking(false);
+    // 値をまだ入れていなければ、その組の既定の形に合わせる。形が使えなくなったときも戻す
+    if (value.trim() === '' || (form === 'received' && code !== compareFrom)) setForm(defaultForm(code, to, home, local));
+  };
+
+  const title = mode.kind === 'newShop' ? t('fee.addShop') : mode.kind === 'addRate' ? t('fee.addCurrency') : t('fee.editShop');
+  const deleteLabel = shop && shop.rates.length > 1 ? t('fee.deleteRate', { pair: `${from} → ${to}` }) : t('fee.delete');
+
   return (
-    <Sheet open={open} title={entry ? t('fee.editShop') : t('fee.addShop')} onClose={onClose} confirm={{ label: entry ? t('common.done') : t('fee.add'), onClick: save, disabled: !isValid }}>
-      {/* 最初は入力の欄だけを出す。受取額は、レートを入れてから欄の下に出す（入力の欄と誤解させない・打つ間に欄をずらさない） */}
+    <Sheet open={open} title={title} onClose={onClose} confirm={{ label: rate ? t('common.done') : t('fee.add'), onClick: save, disabled: !isValid }}>
+      {/* 上から: 名前 → 通貨の組 → 店頭のレート → 受取額。名前は両替所ごとに 1 つで、どのレートの板からでも直せる（T-014） */}
+      <h3 className="section-title">{t('fee.nameTitle')}</h3>
+      <div className="card">
+        <label className="name-row">
+          <span className={`shop-badge shop-badge--${badgeTone(letter)}`} aria-hidden>
+            {letter}
+          </span>
+          <input className="name-row__input" aria-label={t('fee.shopName')} placeholder={defaultName} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+      </div>
+      <p className="note">{t('fee.nameHint', { name: defaultName })}</p>
+
+      <h3 className="section-title">{t('fee.pairTitle')}</h3>
+      <div className="card">
+        <button type="button" className="row row--button pair-row" onClick={() => setPicking(true)} aria-label={`${t('fee.pairFrom')}: ${currencyName(from, lang)}`} data-testid="shop-from">
+          <CurrencyMark code={from} locale={locale} className="fx__symbol" />
+          <span className="row__main">
+            <span className="pair-row__label">{t('fee.pairFrom')}</span>
+            <span className="pair-row__code">
+              {from} → {to}
+            </span>
+          </span>
+          <IconChevronRight />
+        </button>
+      </div>
+      {duplicate && (
+        <p className="warn" role="alert">
+          {t('fee.pairDuplicate', { code: from })}
+        </p>
+      )}
+      {sameCurrency && (
+        <p className="warn" role="alert">
+          {t('fee.pairSame')}
+        </p>
+      )}
+
       <h3 className="section-title">{t('fee.shopRate')}</h3>
       <div className="card">
         <label className="rate-field">
@@ -127,7 +199,7 @@ export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLett
           <span>{t('fee.form')}</span>
           <span className="form-row__picker">
             <select className="form-row__select" value={form} onChange={(e) => setForm(e.target.value as RateForm)}>
-              {RATE_FORMS.map((f) => (
+              {forms.map((f) => (
                 <option key={f} value={f}>
                   {formLabel(f)}
                 </option>
@@ -154,7 +226,7 @@ export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLett
       <div aria-live="polite">
         {result && (
           <div className="card preview">
-            <span className="preview__label">{t('fee.receive')}</span>
+            <span className="preview__label">{from === compareFrom ? t('fee.receive') : t('fee.receiveEquiv', { amount: formatMoney(give!, from, locale) })}</span>
             <span className="preview__amount num" data-testid="fee-preview">
               {formatMoney(result.received, to, locale)}
             </span>
@@ -168,24 +240,15 @@ export function ShopSheet({ open, from, to, home, refRate, give, entry, usedLett
         {!result && isValid && !suggestion && give === undefined && <p className="note">{t('fee.needAmount')}</p>}
       </div>
 
-      <h3 className="section-title">{t('fee.nameTitle')}</h3>
-      <div className="card">
-        <label className="name-row">
-          <span className={`shop-badge shop-badge--${badgeTone(letter)}`} aria-hidden>
-            {letter}
-          </span>
-          <input className="name-row__input" aria-label={t('fee.shopName')} placeholder={defaultName} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-      </div>
-      <p className="note">{t('fee.nameHint', { name: defaultName })}</p>
-
-      {entry && (
+      {rate && shop && (
         <div className="card">
-          <button type="button" className="add-row add-row--danger" onClick={() => onDelete(entry.id)}>
-            {t('fee.delete')}
+          <button type="button" className="add-row add-row--danger" onClick={() => onDelete(shop.id, rate.id)}>
+            {deleteLabel}
           </button>
         </div>
       )}
+
+      <CurrencyPicker open={picking} title={t('fee.pairFrom')} onClose={() => setPicking(false)} onPick={changeFrom} recent={recent} existing={takenFroms} />
     </Sheet>
   );
 }
