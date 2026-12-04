@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardResult, defaultForm, isExpired, nextLetter, RECORD_TTL_MS, rateFormResult, shopResult, sortByReceived, suggestForm } from '../../src/core/fee';
+import { boardColumn, cardResult, defaultForm, isExpired, nextLetter, RECORD_TTL_MS, rateFormResult, shopResult, sortByReceived, suggestForm } from '../../src/core/fee';
 import { roundUpFriendly, suggestedPercents, tipResult, tipsFor } from '../../src/core/tip';
 
 const close = (x: number | undefined, y: number, d = 2): void => {
@@ -104,6 +104,17 @@ describe('店頭のレートの形と記録（T-005）', () => {
     expect(defaultForm('JPY', 'USD', 'JPY')).toBe('perTo');
     expect(defaultForm('USD', 'JPY', 'JPY')).toBe('perFrom');
     expect(defaultForm('EUR', 'USD', 'JPY')).toBe('perTo');
+  });
+
+  it('いる国の通貨が分かれば、それを掲示の通貨とみなす（T-014。ベトナムでは 1 USD = 25,000 VND の形）', () => {
+    expect(defaultForm('USD', 'VND', 'JPY', 'VND')).toBe('perFrom');
+    expect(defaultForm('JPY', 'VND', 'JPY', 'VND')).toBe('perFrom');
+    expect(defaultForm('VND', 'USD', 'JPY', 'VND')).toBe('perTo');
+    // 組にいる国の通貨が無ければ、これまでどおり自国通貨を掲示の通貨とみなす
+    expect(defaultForm('JPY', 'USD', 'JPY', 'VND')).toBe('perTo');
+    expect(boardColumn('USD', 'VND', 'JPY', 'VND')).toEqual({ side: 'buy', code: 'USD' });
+    expect(boardColumn('VND', 'USD', 'JPY', 'VND')).toEqual({ side: 'sell', code: 'USD' });
+    expect(boardColumn('JPY', 'USD', 'JPY')).toEqual({ side: 'sell', code: 'USD' });
   });
 
   it('名前の記号は、使っていない一番前の文字', () => {

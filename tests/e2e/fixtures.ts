@@ -65,7 +65,7 @@ export async function press(page: import('@playwright/test').Page, keys: string[
 }
 
 /** 「その他」のサイドバーに並ぶ機能（T-010） */
-const MORE_PAGES = new Set(['電卓', '海外キャッシング', 'Calculator', 'ATM cash']);
+const MORE_PAGES = new Set(['電卓', '海外キャッシング', 'Calculator', 'ATM cash advance']);
 
 /** 下のタブ、または「その他」のサイドバーから機能を開く */
 export async function openTab(page: import('@playwright/test').Page, name: string): Promise<void> {

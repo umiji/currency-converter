@@ -1,13 +1,16 @@
-// 両替のタブ（R-FEE、T-005。docs/exchange-tab-redesign.md）。
-// 上は見慣れた 1 対 1 の換算。下は両替所の記録の一覧（iOS の角の丸い一覧）で、受取額の多い順に並べる。
-// 記録の追加と編集は、下から出る板（ShopSheet）で行う。
+// 両替のタブ（R-FEE、T-005、T-014。docs/exchange-tab-redesign.md）。
+// 上は見慣れた 1 対 1 の換算。下は両替所ごとのカードで、受け取る通貨が同じレート（JPY→VND、USD→VND など）を並べる。
+// 両替元の通貨が違うレートは、両替する金額と同じ価値を両替したとして比べる（src/core/shopCompare.ts）。
+// レートの追加と編集は、下から出る板（ShopSheet）で行う。
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { useApp } from '../../state/AppContext';
 import { load, save } from '../../platform/storage';
-import { validateFee, type FeeState, type ShopEntry } from '../../state/settings';
+import { validateFee, type FeeState, type Shop, type ShopRate } from '../../state/settings';
 import { crossRate } from '../../core/rates';
-import { cardResult, isExpired, rateFormResult, type FeeResult } from '../../core/fee';
+import { currenciesOfCountry } from '../../core/currencies';
+import { cardResult, isExpired, type FeeResult } from '../../core/fee';
+import { groupByShop, type RateRow } from '../../core/shopCompare';
 import { formatAmount, formatMoney, formatPercent, formatRate } from '../../core/format';
 import { parseKeypadNumber, parsePastedNumber } from '../../core/parse';
 import { CurrencyPicker } from '../components/CurrencyPicker';
@@ -16,24 +19,21 @@ import { Sheet } from '../components/Sheet';
 import { NumberInput } from '../components/NumberInput';
 import { formatTime } from '../components/StatusChip';
 import { CurrencyMark } from '../components/CurrencyMark';
-import { badgeTone, formAffixes, ShopSheet, signedPercent } from './ShopSheet';
+import { badgeTone, formAffixes, ShopSheet, signedPercent, type ShopSheetMode } from './ShopSheet';
 
 export function readNumber(text: string, locale: string): number | undefined {
   if (text.trim() === '') return undefined;
   return parseKeypadNumber(text, locale) ?? parsePastedNumber(text, locale);
 }
 
-type SheetTarget = { kind: 'add' } | { kind: 'edit'; id: string };
-
 interface Row {
   key: string;
-  shop?: ShopEntry;
   result?: FeeResult;
 }
 
 export function FeeTab(): ReactElement {
   const { t, locale } = useI18n();
-  const { rates, settings, updateSettings, entitlements, converter, goTab } = useApp();
+  const { rates, settings, updateSettings, entitlements, converter, goTab, country } = useApp();
   const [cardFeeOpen, setCardFeeOpen] = useState(false);
   const [state, setState] = useState<FeeState>(() => ({
     from: settings.home,
@@ -45,15 +45,19 @@ export function FeeTab(): ReactElement {
   }));
   const [loaded, setLoaded] = useState(false);
   const [picking, setPicking] = useState<'from' | 'to' | null>(null);
-  const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const [sheet, setSheet] = useState<ShopSheetMode | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const [now] = useState(() => Date.now());
   const giveInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void load('fee', validateFee).then((s) => {
-      // 7 日を過ぎた記録は、読み込んだときに消す（U-14）
-      if (s) setState({ ...s, shops: s.shops.filter((x) => !isExpired(x.savedAt, Date.now())) });
+      // 7 日を過ぎたレートは、読み込んだときに消す。レートが無くなった両替所も消す（U-14）
+      if (s) {
+        const at = Date.now();
+        const shops = s.shops.map((x) => ({ ...x, rates: x.rates.filter((r) => !isExpired(r.savedAt, at)) })).filter((x) => x.rates.length > 0);
+        setState({ ...s, shops });
+      }
       setLoaded(true);
     });
   }, []);
@@ -73,38 +77,52 @@ export function FeeTab(): ReactElement {
   const giveText = state.base === 'give' ? state.give : give !== undefined ? formatAmount(give, from, locale) : '';
   const receiveText = state.base === 'receive' ? state.receive : receive !== undefined ? formatAmount(receive, to, locale) : '';
 
-  // この通貨の組（向きを含む）の記録だけを出す（U-13）
-  const pairShops = state.shops.filter((s) => s.from === from && s.to === to && !isExpired(s.savedAt, now));
-  const rows: Row[] = pairShops.map((shop) => {
-    const v = readNumber(shop.value, locale);
-    const result = give !== undefined && ref !== undefined && v !== undefined ? rateFormResult(give, ref, shop.form, v) : undefined;
-    return { key: shop.id, shop, result };
-  });
+  // 受け取る通貨が同じレートを、両替所ごとにまとめる（U-13、T-014）
+  const parse = (text: string): number | undefined => readNumber(text, locale);
+  const groups = groupByShop(state.shops, { from, to, give, table, now, parse });
+  const rateRows = groups.flatMap((g) => g.rows);
+  const rows: Row[] = rateRows.map((r) => ({ key: r.rate.id, result: r.result }));
   // カード支払いは、両替所とは別のブロックに出す（T-012）。自国通貨から両替するときだけ比べられる
   const cardEnabled = entitlements.isEnabled('fee.cardComparison');
   const showCard = cardEnabled && from === settings.home && settings.cardFee >= 0;
   const cardRow: Row | undefined = showCard ? { key: 'card', result: give !== undefined && ref !== undefined ? cardResult(give, ref, settings.cardFee) : undefined } : undefined;
-  // 受取額の多い順（R-FEE-06）。まだ計算できない行は後ろに、元の順で
+  // 「最良レート」は、両替所のレートとカード支払いを合わせて、2 つ以上を比べられるときだけ付ける
   const byReceived = (a: Row, b: Row): number => (b.result?.received ?? -Infinity) - (a.result?.received ?? -Infinity);
-  const sorted = [...rows].sort(byReceived);
-  // 「最良レート」は、両替所とカード支払いを合わせて、2 つ以上を比べられるときだけ付ける
   const withResult = [...rows, ...(cardRow ? [cardRow] : [])].filter((r) => r.result).sort(byReceived);
   const bestKey = withResult.length > 1 ? withResult[0]!.key : undefined;
-  const canAdd = pairShops.length < Math.min(20, entitlements.limit('fee.maxComparisons'));
+  const maxShops = Math.min(20, entitlements.limit('fee.maxComparisons'));
+  const canAddShop = groups.length < maxShops;
   // 両替所のレートを先に入れ、両替する金額が空のままのときは、金額を入れるよう促す（T-009）
-  const needAmount = pairShops.length > 0 && giveText.trim() === '';
+  const needAmount = rateRows.length > 0 && giveText.trim() === '';
 
-  const editing = sheet?.kind === 'edit' ? state.shops.find((s) => s.id === sheet.id) : undefined;
-  const openSheet = (target: SheetTarget): void => {
+  // いる国の通貨。店頭の掲示はこの通貨で出ているとみなす（板の既定の形と、見る欄の案内に使う）
+  const here = country ?? settings.lastCountry;
+  const localCurrency = here ? currenciesOfCountry(here)[0] : undefined;
+  const sheetShop = sheet && sheet.kind !== 'newShop' ? state.shops.find((x) => x.id === sheet.shopId) : undefined;
+  /** 両替元ごとの市場レートと、両替する金額と同じ価値の額（板の受取額のプレビューに使う） */
+  const quote = (code: string): { refRate: number | undefined; give: number | undefined } => {
+    if (!table) return { refRate: undefined, give: undefined };
+    const conv = code === from ? 1 : crossRate(table, from, code);
+    return { refRate: crossRate(table, code, to), give: give !== undefined && conv !== undefined ? give * conv : undefined };
+  };
+  const openSheet = (target: ShopSheetMode): void => {
     setSheetKey((k) => k + 1);
     setSheet(target);
   };
-  const saveShop = (entry: ShopEntry): void => {
-    setState((s) => ({ ...s, shops: s.shops.some((x) => x.id === entry.id) ? s.shops.map((x) => (x.id === entry.id ? entry : x)) : [...s.shops, entry] }));
+  const saveShop = (shop: Shop): void => {
+    setState((s) => ({ ...s, shops: s.shops.some((x) => x.id === shop.id) ? s.shops.map((x) => (x.id === shop.id ? shop : x)) : [...s.shops, shop] }));
     setSheet(null);
   };
-  const deleteShop = (id: string): void => {
-    setState((s) => ({ ...s, shops: s.shops.filter((x) => x.id !== id) }));
+  const deleteShop = (shopId: string): void => {
+    setState((s) => ({ ...s, shops: s.shops.filter((x) => x.id !== shopId) }));
+    setSheet(null);
+  };
+  /** レートを 1 つ消す。両替所のレートが無くなったら、両替所も消す */
+  const deleteRate = (shopId: string, rateId: string): void => {
+    setState((s) => ({
+      ...s,
+      shops: s.shops.map((x) => (x.id === shopId ? { ...x, rates: x.rates.filter((r) => r.id !== rateId) } : x)).filter((x) => x.rates.length > 0),
+    }));
     setSheet(null);
   };
 
@@ -164,10 +182,10 @@ export function FeeTab(): ReactElement {
       </div>
 
       <h2 className="section-title">{t('fee.compareTitle')}</h2>
-      {pairShops.length === 0 ? (
+      {groups.length === 0 ? (
         <>
           <div className="card">
-            <button type="button" className="row row--button empty-row" onClick={() => openSheet({ kind: 'add' })}>
+            <button type="button" className="row row--button empty-row" onClick={() => openSheet({ kind: 'newShop' })}>
               <span className="plus-badge" aria-hidden>
                 <IconPlus />
               </span>
@@ -194,31 +212,47 @@ export function FeeTab(): ReactElement {
             </div>
           )}
           <ul className="option-list" data-testid="fee-compare">
-            {sorted.map((row, i) => {
-              const shop = row.shop!;
+            {groups.map((group) => {
+              const { shop } = group;
               const name = shop.name || t('fee.shopDefault', { n: shop.letter });
+              const hasBest = group.rows.some((r) => r.rate.id === bestKey);
+              const canAddRate = group.rows.length < 10;
               return (
-                <li key={row.key} className={`option-card${row.key === bestKey ? ' option-card--best' : ''}`}>
-                  <SwipeRow deleteLabel={t('common.remove', { name })} onDelete={() => deleteShop(shop.id)} onOpen={() => openSheet({ kind: 'edit', id: shop.id })}>
+                <li key={shop.id} className={`option-card shop-group${hasBest ? ' option-card--best' : ''}`} data-testid={`fee-shop-${shop.letter}`}>
+                  <div className="shop-group__head">
                     <span className={`shop-badge shop-badge--${badgeTone(shop.letter)}`} aria-hidden>
                       {shop.letter}
                     </span>
-                    <span className="row__main">
-                      <span className="shop-row__name">{name}</span>
-                      <span className="row__name num">{describeRate(shop, locale, t('fee.form.received', { from, to }))}</span>
-                    </span>
-                    <ResultCell result={row.result} to={to} locale={locale} testId={`fee-row-${i}`} dash={t('common.dash')} />
-                    <span className="chevron" aria-hidden>
-                      <IconChevronRight />
-                    </span>
-                  </SwipeRow>
-                  {row.key === bestKey && <BestBadge label={t('fee.best')} />}
+                    <span className="shop-group__name">{name}</span>
+                  </div>
+                  <ul className="shop-group__rates">
+                    {group.rows.map((row) => (
+                      <li key={row.rate.id}>
+                        <RateRowView
+                          row={row}
+                          from={from}
+                          isBest={row.rate.id === bestKey}
+                          testId={`fee-row-${rateRows.indexOf(row)}`}
+                          deleteLabel={t('common.remove', { name: `${name}（${row.rate.from} → ${row.rate.to}）` })}
+                          onDelete={() => deleteRate(shop.id, row.rate.id)}
+                          onOpen={() => openSheet({ kind: 'edit', shopId: shop.id, focusRateId: row.rate.id })}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  {canAddRate && (
+                    <button type="button" className="add-row add-row--sub" onClick={() => openSheet({ kind: 'edit', shopId: shop.id, addRate: true })} aria-label={`${name}: ${t('fee.addCurrency')}`}>
+                      <IconPlus />
+                      {t('fee.addCurrency')}
+                    </button>
+                  )}
+                  {hasBest && <BestBadge label={t('fee.best')} />}
                 </li>
               );
             })}
-            {canAdd && (
+            {canAddShop && (
               <li className="option-card">
-                <button type="button" className="add-row" onClick={() => openSheet({ kind: 'add' })}>
+                <button type="button" className="add-row" onClick={() => openSheet({ kind: 'newShop' })}>
                   <span className="plus-badge" aria-hidden>
                     <IconPlus />
                   </span>
@@ -281,15 +315,17 @@ export function FeeTab(): ReactElement {
       <ShopSheet
         key={sheetKey}
         open={sheet !== null}
-        from={from}
+        mode={sheet ?? { kind: 'newShop' }}
         to={to}
+        compareFrom={from}
         home={settings.home}
-        refRate={ref}
-        give={give}
-        entry={editing}
-        usedLetters={pairShops.map((s) => s.letter)}
+        local={localCurrency}
+        quote={quote}
+        shop={sheetShop}
+        usedLetters={state.shops.map((x) => x.letter)}
+        recent={converter.codes}
         onSave={saveShop}
-        onDelete={deleteShop}
+        onDeleteShop={deleteShop}
         onClose={() => setSheet(null)}
       />
       <CurrencyPicker
@@ -352,8 +388,41 @@ function formatPercentInput(v: number, locale: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false }).format(v);
 }
 
+interface RateRowViewProps {
+  row: RateRow;
+  /** 上の組の from。両替元が違うレートには「〜相当」を添える */
+  from: string;
+  isBest: boolean;
+  testId: string;
+  deleteLabel: string;
+  onDelete: () => void;
+  onOpen: () => void;
+}
+
+/** 両替所のカードの中の 1 行（1 つの通貨の組）。左に出す通貨の印、中央に組とレート、右に受取額と % */
+function RateRowView({ row, from, isBest, testId, deleteLabel, onDelete, onOpen }: RateRowViewProps): ReactElement {
+  const { t, locale } = useI18n();
+  const { rate, amountIn, result } = row;
+  return (
+    <SwipeRow deleteLabel={deleteLabel} onDelete={onDelete} onOpen={onOpen}>
+      <CurrencyMark code={rate.from} locale={locale} className="fx__symbol" />
+      <span className="row__main">
+        <span className="rate-row__pair">
+          {rate.from} → {rate.to}
+        </span>
+        <span className="row__name num">{describeRate(rate, locale, t('fee.form.received', { from: rate.from, to: rate.to }))}</span>
+        {rate.from !== from && amountIn !== undefined && <span className="row__name num">{t('fee.equiv', { amount: formatMoney(amountIn, rate.from, locale) })}</span>}
+      </span>
+      <ResultCell result={result} to={rate.to} locale={locale} testId={testId} dash={t('common.dash')} best={isBest} />
+      <span className="chevron" aria-hidden>
+        <IconChevronRight />
+      </span>
+    </SwipeRow>
+  );
+}
+
 /** 一覧の行の下の灰色の文字（店頭のレート） */
-function describeRate(shop: ShopEntry, locale: string, receivedLabel: string): string {
+function describeRate(shop: ShopRate, locale: string, receivedLabel: string): string {
   const v = readNumber(shop.value, locale);
   if (v === undefined) return shop.value;
   if (shop.form === 'received') return `${receivedLabel}: ${formatMoney(v, shop.to, locale)}`;
@@ -367,9 +436,11 @@ interface ResultCellProps {
   locale: string;
   testId: string;
   dash: string;
+  /** 最良レートの行（受取額を緑で示す） */
+  best?: boolean;
 }
 
-function ResultCell({ result, to, locale, testId, dash }: ResultCellProps): ReactElement {
+function ResultCell({ result, to, locale, testId, dash, best }: ResultCellProps): ReactElement {
   if (!result) {
     return (
       <span className="shop-row__result" data-testid={testId}>
@@ -379,7 +450,7 @@ function ResultCell({ result, to, locale, testId, dash }: ResultCellProps): Reac
   }
   return (
     <span className="shop-row__result" data-testid={testId}>
-      <span className="shop-row__amount num">{formatMoney(result.received, to, locale)}</span>
+      <span className={`shop-row__amount num${best ? ' shop-row__amount--best' : ''}`}>{formatMoney(result.received, to, locale)}</span>
       <span className={`shop-row__pct num ${result.lossPercent > 0 ? 'bad' : 'good'}`}>{signedPercent(result.lossPercent, locale, 1)}</span>
     </span>
   );

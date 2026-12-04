@@ -73,9 +73,19 @@ export function rateFormResult(a: number, refRate: number, form: RateForm, value
   }
 }
 
-/** 既定の形は、店頭の掲示に多い「1 外貨 = いくら自国通貨」。どちらも自国通貨でなければ、受け取る通貨 1 単位あたり */
-export function defaultForm(from: string, to: string, home: string): RateForm {
-  return to === home && from !== home ? 'perFrom' : 'perTo';
+/**
+ * 既定の形は、店頭の掲示に多い「1 外貨 = いくら現地の通貨」（T-014）。
+ * local（いる国の通貨）が分かれば、それを掲示の通貨とみなす。分からなければ自国通貨を掲示の通貨とみなす（日本で両替する場合）。
+ */
+export function defaultForm(from: string, to: string, home: string, local?: string): RateForm {
+  const board = local && (from === local || to === local) ? local : home;
+  return to === board && from !== board ? 'perFrom' : 'perTo';
+}
+
+/** 店頭の表で見る欄。掲示の通貨を受け取るなら、出す通貨の「買う」。掲示の通貨を出すなら、受け取る通貨の「売る」 */
+export function boardColumn(from: string, to: string, home: string, local?: string): { side: 'buy' | 'sell'; code: string } {
+  const board = local && (from === local || to === local) ? local : home;
+  return to === board && from !== board ? { side: 'buy', code: from } : { side: 'sell', code: to };
 }
 
 /** 形ごとに、値が意味する「1 A あたり何 B か」 */
