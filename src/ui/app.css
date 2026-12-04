@@ -2175,3 +2175,55 @@ dialog.drawer::backdrop {
   font-size: var(--font-body);
   font-weight: 600;
 }
+
+/* ---------- 両替所の板の、通貨ごとのレートの欄（T-015） ---------- */
+.rate-draft__head {
+  display: flex;
+  align-items: center;
+  border-block-end: 0.5px solid var(--color-separator);
+}
+
+.rate-draft__head .pair-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.rate-draft__remove {
+  flex: none;
+  margin-inline-end: var(--space-2);
+  color: var(--color-danger-fill);
+}
+
+.rate-draft__foot {
+  padding: 0 var(--space-4) var(--space-3);
+  border-block-start: 0.5px solid var(--color-separator);
+}
+
+.rate-draft__foot .warn {
+  margin: var(--space-3) 0 0;
+}
+
+.rate-draft__hint {
+  margin: var(--space-3) 0 0;
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.rate-draft__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-subhead);
+}
+
+.rate-draft__result > span:first-child {
+  flex-basis: 100%;
+  color: var(--color-label-secondary);
+  font-size: var(--font-footnote);
+}
+
+.rate-draft__result strong {
+  font-size: var(--font-title);
+}

@@ -1,6 +1,6 @@
 // 両替のタブ（R-FEE、T-005、T-014。docs/exchange-tab-redesign.md）。
 // 上は見慣れた 1 対 1 の換算。下は両替所ごとのカードで、受け取る通貨が同じレート（JPY→VND、USD→VND など）を並べる。
-// 出す通貨の違うレートは、両替する金額と同じ価値を出したとして比べる（src/core/shopCompare.ts）。
+// 両替元の通貨が違うレートは、両替する金額と同じ価値を両替したとして比べる（src/core/shopCompare.ts）。
 // レートの追加と編集は、下から出る板（ShopSheet）で行う。
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
@@ -99,13 +99,7 @@ export function FeeTab(): ReactElement {
   const here = country ?? settings.lastCountry;
   const localCurrency = here ? currenciesOfCountry(here)[0] : undefined;
   const sheetShop = sheet && sheet.kind !== 'newShop' ? state.shops.find((x) => x.id === sheet.shopId) : undefined;
-  /** 新しいレートの出す通貨の候補: 上の組の from → 自国通貨 → 米ドル → 一覧の通貨の順に、まだ無いもの */
-  const defaultFromFor = (shop: Shop | undefined): string => {
-    const taken = new Set((shop?.rates ?? []).filter((r) => r.to === to).map((r) => r.from));
-    const candidates = [from, settings.home, 'USD', 'EUR', ...converter.codes];
-    return candidates.find((c) => c !== to && !taken.has(c)) ?? from;
-  };
-  /** 出す通貨ごとの市場レートと、両替する金額と同じ価値の額（板の受取額のプレビューに使う） */
+  /** 両替元ごとの市場レートと、両替する金額と同じ価値の額（板の受取額のプレビューに使う） */
   const quote = (code: string): { refRate: number | undefined; give: number | undefined } => {
     if (!table) return { refRate: undefined, give: undefined };
     const conv = code === from ? 1 : crossRate(table, from, code);
@@ -117,6 +111,10 @@ export function FeeTab(): ReactElement {
   };
   const saveShop = (shop: Shop): void => {
     setState((s) => ({ ...s, shops: s.shops.some((x) => x.id === shop.id) ? s.shops.map((x) => (x.id === shop.id ? shop : x)) : [...s.shops, shop] }));
+    setSheet(null);
+  };
+  const deleteShop = (shopId: string): void => {
+    setState((s) => ({ ...s, shops: s.shops.filter((x) => x.id !== shopId) }));
     setSheet(null);
   };
   /** レートを 1 つ消す。両替所のレートが無くなったら、両替所も消す */
@@ -237,13 +235,13 @@ export function FeeTab(): ReactElement {
                           testId={`fee-row-${rateRows.indexOf(row)}`}
                           deleteLabel={t('common.remove', { name: `${name}（${row.rate.from} → ${row.rate.to}）` })}
                           onDelete={() => deleteRate(shop.id, row.rate.id)}
-                          onOpen={() => openSheet({ kind: 'edit', shopId: shop.id, rateId: row.rate.id })}
+                          onOpen={() => openSheet({ kind: 'edit', shopId: shop.id, focusRateId: row.rate.id })}
                         />
                       </li>
                     ))}
                   </ul>
                   {canAddRate && (
-                    <button type="button" className="add-row add-row--sub" onClick={() => openSheet({ kind: 'addRate', shopId: shop.id })} aria-label={`${name}: ${t('fee.addCurrency')}`}>
+                    <button type="button" className="add-row add-row--sub" onClick={() => openSheet({ kind: 'edit', shopId: shop.id, addRate: true })} aria-label={`${name}: ${t('fee.addCurrency')}`}>
                       <IconPlus />
                       {t('fee.addCurrency')}
                     </button>
@@ -324,11 +322,10 @@ export function FeeTab(): ReactElement {
         local={localCurrency}
         quote={quote}
         shop={sheetShop}
-        defaultFrom={defaultFromFor(sheetShop)}
         usedLetters={state.shops.map((x) => x.letter)}
         recent={converter.codes}
         onSave={saveShop}
-        onDelete={deleteRate}
+        onDeleteShop={deleteShop}
         onClose={() => setSheet(null)}
       />
       <CurrencyPicker
@@ -393,7 +390,7 @@ function formatPercentInput(v: number, locale: string): string {
 
 interface RateRowViewProps {
   row: RateRow;
-  /** 上の組の from。出す通貨が違うレートには「〜相当」を添える */
+  /** 上の組の from。両替元が違うレートには「〜相当」を添える */
   from: string;
   isBest: boolean;
   testId: string;

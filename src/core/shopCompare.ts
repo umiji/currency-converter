@@ -1,6 +1,6 @@
 // 両替所の比べ方（T-014）。
-// 受け取る通貨（to）が同じレートを、両替所や出す通貨をまたいで並べる（例: JPY→VND と USD→VND）。
-// 出す通貨が違うレートは、「両替する金額と同じ価値（市場レート）を出した」とみなして比べる。
+// 両替先（to）が同じレートを、両替所や両替元をまたいで並べる（例: JPY→VND と USD→VND）。
+// 両替元が違うレートは、「両替する金額と同じ価値（市場レート）を両替した」とみなして比べる。
 // こうすると受取額（to）がそのまま比べられ、市場レートとの差の % とも順位が一致する。
 import { crossRate, type RateTable } from './rates';
 import { isExpired, rateFormResult, type FeeResult } from './fee';
