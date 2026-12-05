@@ -95,6 +95,8 @@ export interface AlertAction {
   label: string;
   onClick: () => void;
   primary?: boolean;
+  /** 消すなど、取り消せない操作（赤い文字） */
+  destructive?: boolean;
 }
 
 interface AlertProps {
@@ -119,7 +121,7 @@ export function Alert({ open, title, text, actions, onClose }: AlertProps): Reac
           </div>
           <div className="alert__actions">
             {actions.map((a) => (
-              <button key={a.label} type="button" className={a.primary ? 'primary' : undefined} onClick={a.onClick}>
+              <button key={a.label} type="button" className={[a.primary ? 'primary' : '', a.destructive ? 'destructive' : ''].filter(Boolean).join(' ') || undefined} onClick={a.onClick}>
                 {a.label}
               </button>
             ))}

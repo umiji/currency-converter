@@ -15,7 +15,7 @@ import { formatAmount, formatMoney, formatPercent, formatRate } from '../../core
 import { parseKeypadNumber, parsePastedNumber } from '../../core/parse';
 import { CurrencyPicker } from '../components/CurrencyPicker';
 import { IconAtm, IconCard, IconChevronDown, IconChevronRight, IconConvert, IconPlus, IconWarn } from '../components/icons';
-import { Sheet } from '../components/Sheet';
+import { Alert, Sheet } from '../components/Sheet';
 import { NumberInput } from '../components/NumberInput';
 import { formatTime } from '../components/StatusChip';
 import { CurrencyMark } from '../components/CurrencyMark';
@@ -35,6 +35,8 @@ export function FeeTab(): ReactElement {
   const { t, locale } = useI18n();
   const { rates, settings, updateSettings, entitlements, converter, goTab, country } = useApp();
   const [cardFeeOpen, setCardFeeOpen] = useState(false);
+  // 一覧で左にスワイプして消すときの確認（T-016）
+  const [confirmRate, setConfirmRate] = useState<{ shopId: string; rateId: string } | null>(null);
   const [state, setState] = useState<FeeState>(() => ({
     from: settings.home,
     to: converter.codes.find((c) => c !== settings.home) ?? 'USD',
@@ -113,6 +115,10 @@ export function FeeTab(): ReactElement {
     setState((s) => ({ ...s, shops: s.shops.some((x) => x.id === shop.id) ? s.shops.map((x) => (x.id === shop.id ? shop : x)) : [...s.shops, shop] }));
     setSheet(null);
   };
+  // スワイプで消すときに確かめるレートと、その両替所
+  const confirmShop = confirmRate ? state.shops.find((x) => x.id === confirmRate.shopId) : undefined;
+  const confirmRateEntry = confirmShop?.rates.find((r) => r.id === confirmRate?.rateId);
+  const confirmTarget = confirmShop && confirmRateEntry ? { shop: confirmShop, rate: confirmRateEntry } : undefined;
   const deleteShop = (shopId: string): void => {
     setState((s) => ({ ...s, shops: s.shops.filter((x) => x.id !== shopId) }));
     setSheet(null);
@@ -234,7 +240,7 @@ export function FeeTab(): ReactElement {
                           isBest={row.rate.id === bestKey}
                           testId={`fee-row-${rateRows.indexOf(row)}`}
                           deleteLabel={t('common.remove', { name: `${name}（${row.rate.from} → ${row.rate.to}）` })}
-                          onDelete={() => deleteRate(shop.id, row.rate.id)}
+                          onDelete={() => setConfirmRate({ shopId: shop.id, rateId: row.rate.id })}
                           onOpen={() => openSheet({ kind: 'edit', shopId: shop.id, focusRateId: row.rate.id })}
                         />
                       </li>
@@ -303,6 +309,27 @@ export function FeeTab(): ReactElement {
       {cardEnabled && !showCard && <p className="note">{t('fee.cardOnlyHome')}</p>}
       <p className="note">{t('fee.disclaimer')}</p>
 
+      <Alert
+        open={confirmTarget !== undefined}
+        title={confirmTarget ? t('fee.confirmDeleteRateTitle', { pair: `${confirmTarget.rate.from} → ${confirmTarget.rate.to}` }) : ''}
+        text={
+          confirmTarget
+            ? t(confirmTarget.shop.rates.length <= 1 ? 'fee.confirmDeleteLastRateText' : 'fee.confirmDeleteRateText', { name: confirmTarget.shop.name || t('fee.shopDefault', { n: confirmTarget.shop.letter }) })
+            : undefined
+        }
+        actions={[
+          {
+            label: t('fee.confirmDelete'),
+            destructive: true,
+            onClick: () => {
+              if (confirmRate) deleteRate(confirmRate.shopId, confirmRate.rateId);
+              setConfirmRate(null);
+            },
+          },
+          { label: t('common.cancel'), primary: true, onClick: () => setConfirmRate(null) },
+        ]}
+        onClose={() => setConfirmRate(null)}
+      />
       <CardFeeSheet
         open={cardFeeOpen}
         value={settings.cardFee}

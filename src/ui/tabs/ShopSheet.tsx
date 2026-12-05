@@ -8,7 +8,7 @@ import type { Shop, ShopRate } from '../../state/settings';
 import { currencyName } from '../../core/currencies';
 import { CurrencyMark } from '../components/CurrencyMark';
 import { CurrencyPicker } from '../components/CurrencyPicker';
-import { Sheet } from '../components/Sheet';
+import { Alert, Sheet } from '../components/Sheet';
 import { NumberInput } from '../components/NumberInput';
 import { IconChevronRight, IconMinusCircle, IconPlus, IconUpDown } from '../components/icons';
 import { readNumber } from './FeeTab';
@@ -107,6 +107,8 @@ export function ShopSheet({ open, mode, to, compareFrom, home, local, quote, sho
   // 最初に入力の位置を置くレート: 指定があればそれ、足して開いたなら足した通貨、それ以外は最初の通貨
   const [focusId] = useState(() => (mode.kind === 'edit' && mode.focusRateId ? mode.focusRateId : mode.kind === 'edit' && mode.addRate ? drafts[drafts.length - 1]!.id : drafts[0]!.id));
   const [picking, setPicking] = useState<string | null>(null);
+  // 消す前の確認（T-016）。通貨の欄か、両替所そのもの
+  const [confirm, setConfirm] = useState<{ kind: 'rate'; id: string } | { kind: 'shop' } | null>(null);
 
   const update = (id: string, patch: Partial<Draft>): void => setDrafts((ds) => ds.map((d) => (d.id === id ? { ...d, ...patch } : d)));
   const remove = (id: string): void => setDrafts((ds) => ds.filter((d) => d.id !== id));
@@ -168,7 +170,12 @@ export function ShopSheet({ open, mode, to, compareFrom, home, local, quote, sho
           canRemove={drafts.length > 1}
           onChange={(patch) => update(c.draft.id, patch)}
           onPickFrom={() => setPicking(c.draft.id)}
-          onRemove={() => remove(c.draft.id)}
+          onRemove={() => {
+            // 何も入れていない、まだ保存していない欄は、確かめずに消す
+            const saved = shop?.rates.some((r) => r.id === c.draft.id);
+            if (!saved && c.draft.value.trim() === '') remove(c.draft.id);
+            else setConfirm({ kind: 'rate', id: c.draft.id });
+          }}
           onEnter={save}
         />
       ))}
@@ -186,11 +193,34 @@ export function ShopSheet({ open, mode, to, compareFrom, home, local, quote, sho
 
       {shop && mode.kind === 'edit' && (
         <div className="card">
-          <button type="button" className="add-row add-row--danger" onClick={() => onDeleteShop(shop.id)}>
+          <button type="button" className="add-row add-row--danger" onClick={() => setConfirm({ kind: 'shop' })}>
             {t('fee.delete')}
           </button>
         </div>
       )}
+
+      <Alert
+        open={confirm !== null}
+        title={
+          confirm?.kind === 'shop'
+            ? t('fee.confirmDeleteShopTitle', { name: shop?.name || defaultName })
+            : t('fee.confirmDeleteRateTitle', { pair: `${drafts.find((d) => d.id === confirm?.id)?.from ?? ''} → ${to}` })
+        }
+        text={confirm?.kind === 'shop' ? t('fee.confirmDeleteShopText', { count: shop?.rates.length ?? 0 }) : t('fee.confirmDeleteDraftText')}
+        actions={[
+          {
+            label: t('fee.confirmDelete'),
+            destructive: true,
+            onClick: () => {
+              if (confirm?.kind === 'shop' && shop) onDeleteShop(shop.id);
+              else if (confirm?.kind === 'rate') remove(confirm.id);
+              setConfirm(null);
+            },
+          },
+          { label: t('common.cancel'), primary: true, onClick: () => setConfirm(null) },
+        ]}
+        onClose={() => setConfirm(null)}
+      />
 
       <CurrencyPicker
         open={picking !== null}

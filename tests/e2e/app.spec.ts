@@ -157,6 +157,14 @@ test.describe('日本語・日本の地域', () => {
     // 板の中から削除できる
     await page.getByTestId('fee-shop-A').locator('.swipe__front').click();
     await page.getByRole('dialog').getByRole('button', { name: 'この両替所を削除' }).click();
+    // 消す前に確かめる。キャンセルすると消えない（T-016）
+    let confirm = page.getByRole('dialog', { name: '「空港」を削除しますか？' });
+    await expect(confirm).toContainText('レート（1 件）もすべて消えます');
+    await confirm.getByRole('button', { name: 'キャンセル' }).click();
+    await expect(confirm).toBeHidden();
+    await page.getByRole('dialog').getByRole('button', { name: 'この両替所を削除' }).click();
+    confirm = page.getByRole('dialog', { name: '「空港」を削除しますか？' });
+    await confirm.getByRole('button', { name: '削除', exact: true }).click();
     await expect(page.getByTestId('fee-compare')).not.toContainText('空港');
   });
 
@@ -369,10 +377,47 @@ test.describe('日本語・日本の地域', () => {
     await expect(sheet.getByTestId('rate-draft-2').getByRole('alert')).toContainText('USD のレートがもうあります');
     await expect(sheet.getByRole('button', { name: '完了' })).toBeDisabled();
     // その欄を消し、USD → VND も消して保存すると、JPY → VND だけが残る
-    await sheet.getByTestId('rate-draft-2').getByRole('button', { name: 'USD → VND を削除' }).click();
-    await sheet.getByTestId('rate-draft-1').getByRole('button', { name: 'USD → VND を削除' }).click();
+    const confirmDelete = async (n: number): Promise<void> => {
+      await sheet.getByTestId(`rate-draft-${n}`).getByRole('button', { name: 'USD → VND を削除' }).click();
+      const confirm = page.getByRole('dialog', { name: 'USD → VND のレートを削除しますか？' });
+      await confirm.getByRole('button', { name: '削除', exact: true }).click();
+      await expect(confirm).toBeHidden();
+    };
+    await confirmDelete(2);
+    await confirmDelete(1);
     await sheet.getByRole('button', { name: '完了' }).click();
     await expect(page.getByTestId('fee-shop-A').locator('.rate-row__pair')).toHaveText(['JPY → VND']);
+  });
+
+  test('T-016: 一覧で左にスワイプして消すときも確かめる。何も入れていない欄は確かめずに消す', async ({ page }) => {
+    await page.goto(APP);
+    await page.getByRole('button', { name: '両替', exact: true }).click();
+    await page.getByLabel(/両替する金額/).fill('10000');
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+    await sheet.getByRole('textbox', { name: /店頭のレート/ }).fill('165');
+    // 空のまま足した欄は、−を押すとすぐ消える
+    await sheet.getByTestId('shop-add-currency').click();
+    await sheet.getByTestId('rate-draft-1').getByRole('button', { name: /を削除$/ }).click();
+    await expect(page.getByRole('dialog', { name: /のレートを削除しますか/ })).toHaveCount(0);
+    await expect(sheet.getByTestId('rate-draft-1')).toHaveCount(0);
+    await sheet.getByRole('button', { name: '追加', exact: true }).click();
+
+    // 左にスワイプして「削除」を押す → 確かめる
+    const front = page.getByTestId('fee-shop-A').locator('.swipe__front');
+    const box = (await front.boundingBox())!;
+    await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 160, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await page.getByTestId('fee-shop-A').locator('.swipe__delete').click();
+    const confirm = page.getByRole('dialog', { name: 'JPY → USD のレートを削除しますか？' });
+    await expect(confirm).toContainText('両替所も一緒に消えます');
+    await confirm.getByRole('button', { name: 'キャンセル' }).click();
+    await expect(page.getByTestId('fee-shop-A')).toBeVisible();
+    await page.getByTestId('fee-shop-A').locator('.swipe__delete').click();
+    await page.getByRole('dialog', { name: 'JPY → USD のレートを削除しますか？' }).getByRole('button', { name: '削除', exact: true }).click();
+    await expect(page.getByTestId('fee-shop-A')).toHaveCount(0);
   });
 
   test('T-015: 両替のタブの言葉をそろえる（両替元・両替先、買取・販売）', async ({ page }) => {
