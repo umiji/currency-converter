@@ -68,6 +68,8 @@ export interface ShopRate {
   to: string;
   form: RateForm;
   value: string;
+  /** 「受け取った金額」の形のときの、支払った額（両替元の通貨。T-017） */
+  paid?: string;
   savedAt: number;
 }
 
@@ -80,13 +82,16 @@ export interface Shop {
   rates: ShopRate[];
 }
 
+/**
+ * 両替のタブの状態（T-017）。両替先の通貨と受け取りたい額を決め、持っている通貨ごとに要る額と、両替所の手数料を比べる。
+ */
 export interface FeeState {
-  from: string;
+  /** 両替先（受け取りたい通貨） */
   to: string;
-  /** どちらの欄を基準にしているか。受取額の欄に入れたら、両替する金額を逆算する */
-  base: 'give' | 'receive';
-  give: string;
-  receive: string;
+  /** 受け取りたい額（両替先の通貨。空なら手数料率だけで比べる） */
+  want: string;
+  /** 持っている通貨（両替元の候補） */
+  holdings: string[];
   shops: Shop[];
 }
 
@@ -110,7 +115,9 @@ function isShopRate(s: unknown): s is ShopRate {
 }
 
 function cleanRate(r: ShopRate): ShopRate {
-  return { id: r.id, from: r.from, to: r.to, form: r.form, value: r.value.slice(0, 32), savedAt: r.savedAt };
+  const out: ShopRate = { id: r.id, from: r.from, to: r.to, form: r.form, value: r.value.slice(0, 32), savedAt: r.savedAt };
+  if (typeof r.paid === 'string') out.paid = r.paid.slice(0, 32);
+  return out;
 }
 
 /** 両替所を読む。T-014 より前の形（1 件 = 1 つの組。id・letter・name と、組の項目を同じ階層に持つ）は、組が 1 つの両替所に直す */
@@ -127,12 +134,15 @@ function readShop(s: unknown): Shop | undefined {
   return undefined;
 }
 
-/** T-005 より前の形の記録（mode を持つもの）は捨てる。記録は 7 日で消える一時的なものなので、引き継がない */
+/**
+ * T-005 より前の形の記録（mode を持つもの）は捨てる。記録は 7 日で消える一時的なものなので、引き継がない。
+ * T-017 より前の形（from・give を持つ）は、from を持っている通貨にし、受け取りたい額は空にする（渡す額と受け取る額は向きが違うため）。
+ */
 export function validateFee(raw: unknown): FeeState | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
-  if (typeof r.from !== 'string' || !isSupported(r.from) || typeof r.to !== 'string' || !isSupported(r.to)) return undefined;
-  if (typeof r.give !== 'string' || !Array.isArray(r.shops)) return undefined;
+  if (typeof r.to !== 'string' || !isSupported(r.to) || !Array.isArray(r.shops)) return undefined;
+  const to = r.to;
   const shops: Shop[] = [];
   for (const raw of r.shops) {
     const shop = readShop(raw);
@@ -142,13 +152,10 @@ export function validateFee(raw: unknown): FeeState | undefined {
     shops.push(shop);
     if (shops.length >= 100) break;
   }
-  return {
-    from: r.from,
-    to: r.to,
-    base: r.base === 'receive' ? 'receive' : 'give',
-    give: r.give.slice(0, 32),
-    receive: typeof r.receive === 'string' ? r.receive.slice(0, 32) : '',
-    shops,
-  };
+  const listed = Array.isArray(r.holdings) ? r.holdings : typeof r.from === 'string' ? [r.from] : [];
+  // 両替所に入れたレートの両替元も、持っている通貨に含める
+  const fromRates = shops.flatMap((x) => x.rates.filter((rate) => rate.to === to).map((rate) => rate.from));
+  const holdings = [...new Set([...listed, ...fromRates].filter((c): c is string => typeof c === 'string' && isSupported(c) && c !== to))].slice(0, 20);
+  return { to, want: typeof r.want === 'string' ? r.want.slice(0, 32) : '', holdings, shops };
 }
 
