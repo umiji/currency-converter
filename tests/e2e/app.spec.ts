@@ -62,61 +62,100 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.getByTestId('amount-USD')).toHaveText('20.00');
   });
 
-  test('AC-08・AC-10: 両替所の手数料（店頭の形「1 USD = 140 JPY」）', async ({ page }) => {
+  /** 両替のタブを開き、両替先（受け取りたい通貨）を選ぶ */
+  const openFee = async (page: import('@playwright/test').Page, to?: string): Promise<void> => {
     await page.goto(APP);
     await page.getByRole('button', { name: '両替', exact: true }).click();
-    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click(); // USD → JPY
-    await page.getByLabel(/両替する金額/).fill('100');
+    if (to) {
+      await page.getByTestId('fee-to').click();
+      const picker = page.getByRole('dialog', { name: '両替先' });
+      await picker.getByRole('searchbox').fill(to);
+      await picker.getByRole('button', { name: new RegExp(`^${to}`) }).first().click();
+      await expect(picker).toBeHidden();
+    }
+  };
+  const wantField = (page: import('@playwright/test').Page) => page.getByRole('textbox', { name: /^受け取りたい額/ });
+
+  test('AC-08・AC-10: 両替所の手数料（店頭の形「1 USD = 140 JPY」）。市場レートより有利なら「なし」と注記', async ({ page }) => {
+    await openFee(page, 'JPY');
+    await wantField(page).fill('15000');
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     const sheet = page.getByRole('dialog', { name: '両替所を追加' });
-    await expect(sheet.getByTestId('fee-preview')).toHaveCount(0); // レートを入れるまで受取額は出さない
+    await expect(sheet.getByTestId('fee-preview')).toHaveCount(0); // レートを入れるまで手数料は出さない
     await expect(sheet.getByRole('textbox', { name: '店頭のレート' })).toBeFocused(); // 開いたらすぐ打てる
     await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('140');
-    await expect(sheet.getByTestId('fee-preview')).toContainText('14,000');
-    await expect(sheet.getByTestId('fee-preview-diff')).toContainText('−6.67%');
+    // 15,000 円を受け取るには 107.14 USD。市場レート（150）なら 100 USD なので、手数料は 1,071 円（7.1%）
+    await expect(sheet.locator('.rate-draft__pay')).toHaveText('￥15,000 を受け取るには $107.14 を支払う');
+    await expect(sheet.getByTestId('fee-preview')).toContainText('￥1,071');
+    await expect(sheet.getByTestId('fee-preview')).toContainText('7.1%');
     await sheet.getByRole('button', { name: '追加', exact: true }).click();
-    await expect(page.getByTestId('fee-row-0')).toContainText('14,000');
-    await expect(page.getByTestId('fee-row-0')).toContainText('−6.7%');
-    // 行を押して、参考レートより良い値に直す（AC-10）
-    await page.getByTestId('fee-row-0').click();
+    const row = page.getByTestId('fee-row-0');
+    await expect(row).toContainText('$107.14 を支払う');
+    await expect(row).toContainText('手数料￥1,0717.1%');
+    await expect(page.getByTestId('fee-legend-A')).toHaveCount(0);
+    // 行を押して、市場レートより良い値に直す（AC-10）
+    await row.click();
     const edit = page.getByRole('dialog', { name: '両替所を編集' });
     await edit.getByRole('textbox', { name: '店頭のレート' }).fill('155');
     await edit.getByRole('button', { name: '完了' }).click();
-    await expect(page.getByTestId('fee-row-0')).toContainText('+3.3%');
+    await expect(row).toContainText('なし');
+    await expect(row).toContainText('￥484 おトク');
+    await expect(row.getByRole('img', { name: '入力の確認' })).toBeVisible();
+    await expect(page.getByTestId('fee-legend-A')).toContainText('「買取（WE BUY）」と「販売（WE SELL）」を取り違えていないか');
   });
 
-  test('AC-09: 受け取った金額の形でも同じ結果', async ({ page }) => {
-    await page.goto(APP);
-    await page.getByRole('button', { name: '両替', exact: true }).click();
-    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click();
-    await page.getByLabel(/両替する金額/).fill('100');
+  test('AC-09: 受け取った金額の形は、支払った額と受け取った額で同じ結果', async ({ page }) => {
+    await openFee(page, 'JPY');
+    await wantField(page).fill('15000');
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     const sheet = page.getByRole('dialog');
-    await sheet.getByLabel('表示形式').selectOption('received');
+    await sheet.getByRole('combobox', { name: /^表示形式/ }).selectOption('received');
+    await expect(sheet).toContainText('両替で支払った額と、実際に受け取った額を入れてください。');
+    await sheet.getByRole('textbox', { name: '支払った額（USD）' }).fill('100');
     await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('14000');
-    await expect(sheet.getByTestId('fee-preview-diff')).toContainText('−6.67%');
+    await expect(sheet.getByTestId('fee-preview')).toContainText('7.1%');
+    await sheet.getByRole('button', { name: '追加', exact: true }).click();
+    await expect(page.getByTestId('fee-row-0')).toContainText('$100.00 → ￥14,000');
+    await expect(page.getByTestId('fee-row-0')).toContainText('7.1%');
   });
 
   test('店頭のレートを逆向きに入れると、形の切り替えを勧める', async ({ page }) => {
-    await page.goto(APP);
-    await page.getByRole('button', { name: '両替', exact: true }).click();
-    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click();
-    await page.getByLabel(/両替する金額/).fill('100');
+    await openFee(page, 'JPY');
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('0.0071');
     await expect(sheet.getByRole('alert')).toContainText('1 JPY あたり');
     await sheet.getByRole('button', { name: '切り替える' }).click();
-    await expect(sheet.getByTestId('fee-preview')).toContainText('14,08');
+    await expect(sheet.getByTestId('fee-preview')).toContainText('6.5%'); // 1 ÷ 0.0071 = 140.85
   });
 
-  test('U-10〜U-13: 両替所の記録に名前が付き、多い順に並び、開き直しても残る', async ({ page }) => {
-    await page.goto(APP);
-    await page.getByRole('button', { name: '両替', exact: true }).click();
-    await page.getByLabel(/両替する金額/).fill('10000'); // JPY → USD
+  test('T-017: 表示形式のヘルプは、組と市場レートに合わせた例を出し、押すとその形式になる', async ({ page }) => {
+    await openFee(page, 'JPY');
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+    await expect(sheet).toContainText('店頭の表の USD の行から、「買取（WE BUY）」の数字を入れてください（1 USD = ○○ JPY の ○○）。');
+    await sheet.getByRole('button', { name: '表示形式の選び方' }).click();
+    const help = page.getByRole('dialog', { name: '表示形式の選び方' });
+    const rows = help.getByTestId('form-help').getByRole('button');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('USD 150');
+    await expect(rows.nth(0)).toContainText('USD 1 単位あたりの JPY');
+    await expect(rows.nth(1)).toContainText('USD 0.006667');
+    await expect(rows.nth(2)).toContainText('100 JPY 0.6667');
+    await expect(rows.nth(3)).toContainText('レシート');
+    await expect(help).toContainText('「1 USD = ○○ JPY」が店頭の表と同じ読み方になる形式');
+    await rows.nth(1).click();
+    await expect(help).toBeHidden();
+    await expect(sheet.getByLabel('表示形式（USD → JPY）')).toHaveValue('perTo');
+    await expect(sheet).toContainText('（1 JPY = ○○ USD の ○○）');
+  });
+
+  test('U-10〜U-13: 両替所の記録に名前が付き、手数料の小さい順に並び、開き直しても残る', async ({ page }) => {
+    await openFee(page); // JPY → USD
+    await wantField(page).fill('100');
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     let sheet = page.getByRole('dialog');
-    await expect(sheet.getByText('1 USD =')).toBeVisible(); // 既定は店頭の掲示の形
+    await expect(sheet.getByText('1 USD =', { exact: true })).toBeVisible(); // 既定は店頭の掲示の形
     await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('165');
     await sheet.getByRole('textbox', { name: '両替所の名前（省略可）' }).fill('空港');
     await sheet.getByRole('button', { name: '追加', exact: true }).click();
@@ -125,8 +164,8 @@ test.describe('日本語・日本の地域', () => {
     await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('151');
     await sheet.getByRole('button', { name: '追加', exact: true }).click();
     const list = page.getByTestId('fee-compare');
-    await expect(list.getByRole('listitem').first()).toContainText('両替所 B'); // 151 円のほうが多く受け取れる
-    // 「最良レート」の札は、いちばん多く受け取れるカードに 1 つだけ付く（T-012）
+    await expect(list.getByRole('listitem').first()).toContainText('両替所 B'); // 151 円のほうが手数料が小さい
+    // 「最良レート」の札は、手数料のいちばん小さいカードに 1 つだけ付く（T-012）
     await expect(list.getByRole('listitem').first().getByTestId('fee-best')).toHaveText('最良レート');
     await expect(page.getByTestId('fee-best')).toHaveCount(1);
     await expect(list).toContainText('空港');
@@ -150,13 +189,26 @@ test.describe('日本語・日本の地域', () => {
     await page.reload();
     await page.getByRole('button', { name: '両替', exact: true }).click();
     await expect(page.getByTestId('fee-compare')).toContainText('空港');
-    // 向きを変えると、その向きの記録は出ない（U-13）
-    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click();
+    await expect(wantField(page)).toHaveValue('100');
+    // 両替先を変えると、その両替先の記録は出ない（U-13）
+    await page.getByTestId('fee-to').click();
+    await page.getByRole('dialog', { name: '両替先' }).getByRole('searchbox').fill('EUR');
+    await page.getByRole('dialog', { name: '両替先' }).getByRole('button', { name: /^EUR/ }).first().click();
     await expect(page.getByTestId('fee-compare')).toHaveCount(0);
-    await page.getByRole('button', { name: '通貨を入れ替え（再両替）' }).click();
+    await page.getByTestId('fee-to').click();
+    await page.getByRole('dialog', { name: '両替先' }).getByRole('searchbox').fill('USD');
+    await page.getByRole('dialog', { name: '両替先' }).getByRole('button', { name: /^USD/ }).first().click();
     // 板の中から削除できる
     await page.getByTestId('fee-shop-A').locator('.swipe__front').click();
     await page.getByRole('dialog').getByRole('button', { name: 'この両替所を削除' }).click();
+    // 消す前に確かめる。キャンセルすると消えない（T-016）
+    let confirm = page.getByRole('dialog', { name: '「空港」を削除しますか？' });
+    await expect(confirm).toContainText('レート（1 件）もすべて消えます');
+    await confirm.getByRole('button', { name: 'キャンセル' }).click();
+    await expect(confirm).toBeHidden();
+    await page.getByRole('dialog').getByRole('button', { name: 'この両替所を削除' }).click();
+    confirm = page.getByRole('dialog', { name: '「空港」を削除しますか？' });
+    await confirm.getByRole('button', { name: '削除', exact: true }).click();
     await expect(page.getByTestId('fee-compare')).not.toContainText('空港');
   });
 
@@ -176,23 +228,26 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.getByTestId('tip-nodata')).toBeVisible();
   });
 
-  test('T-009: 両替する金額が空のまま両替所のレートを入れると、金額を入れるよう促す', async ({ page }) => {
+  test('T-009: 受け取りたい額が空のまま両替所のレートを入れると、額を入れるよう促す', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: '両替', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '両替所の手数料を計算する' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '両替所の手数料比較' })).toBeVisible();
     await expect(page.getByText('市場レートに対するおよその手数料を計算できます')).toBeVisible();
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     const sheet = page.getByRole('dialog', { name: '両替所を追加' });
-    await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('140');
+    await sheet.getByRole('textbox', { name: '店頭のレート' }).fill('165');
     await sheet.getByRole('button', { name: '追加', exact: true }).click();
     const warn = page.getByTestId('fee-need-amount');
-    await expect(warn).toContainText('両替する金額を入力してください');
+    await expect(warn).toContainText('受け取りたい額を入力してください');
     await expect(page.getByText('未入力', { exact: true })).toBeVisible();
-    await warn.getByRole('button', { name: '金額を入力する' }).click();
-    await expect(page.getByLabel(/両替する金額/)).toBeFocused();
-    await page.getByLabel(/両替する金額/).fill('10000');
+    // 額が無くても、手数料の % で比べられる
+    await expect(page.getByTestId('fee-row-0')).toContainText('10.0%');
+    await warn.getByRole('button', { name: '額を入力する' }).click();
+    await expect(page.getByRole('textbox', { name: /^受け取りたい額/ })).toBeFocused();
+    await page.getByRole('textbox', { name: /^受け取りたい額/ }).fill('100');
     await expect(warn).toHaveCount(0);
     await expect(page.getByText('未入力', { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('fee-row-0')).toContainText('$10.00');
   });
 
   test('T-009: チャートの通貨の組に国旗を添える', async ({ page }) => {
@@ -267,17 +322,24 @@ test.describe('日本語・日本の地域', () => {
   test('T-012: 両替所以外のブロック。カード支払いの手数料はその場で変えられ、海外キャッシングはガイドへ移る', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: '両替', exact: true }).click();
-    await page.getByLabel(/両替する金額/).fill('10000'); // JPY → USD、市場レートで 66.67 USD
+    await page.getByRole('textbox', { name: /^受け取りたい額/ }).fill('100'); // 100 USD を受け取る
     const other = page.getByTestId('fee-other');
     await expect(page.getByRole('heading', { name: '両替所以外' })).toBeVisible();
-    await expect(page.getByTestId('fee-card-result')).toContainText('65.04'); // 手数料 2.5%
+    await expect(page.getByTestId('fee-card-result')).toContainText('$2.50'); // 手数料 2.5%
+    await expect(page.getByTestId('fee-card')).toContainText('￥15,375 を支払う');
     await page.getByTestId('fee-card').click();
     const sheet = page.getByRole('dialog', { name: 'カード支払いの手数料' });
     await sheet.getByRole('textbox').fill('1.6');
     await sheet.getByRole('button', { name: '完了' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByTestId('fee-card-result')).toContainText('65.62');
+    await expect(page.getByTestId('fee-card-result')).toContainText('$1.60');
     await expect(other).toContainText('手数料 1.6%');
+    // 両替先が自国通貨のときは、カード支払いは出さない
+    await page.getByTestId('fee-to').click();
+    await page.getByRole('dialog', { name: '両替先' }).getByRole('searchbox').fill('JPY');
+    await page.getByRole('dialog', { name: '両替先' }).getByRole('button', { name: /^JPY/ }).first().click();
+    await expect(page.getByTestId('fee-card')).toHaveCount(0);
+    await expect(page.getByText('カード支払いとの比較は、両替先が自国通貨以外のときに表示されます。')).toBeVisible();
     // 設定の画面からは、カードの手数料の欄を外した
     await page.getByRole('button', { name: '設定' }).click();
     await expect(page.getByRole('dialog', { name: '設定' })).not.toContainText('カード');
@@ -294,29 +356,30 @@ test.describe('日本語・日本の地域', () => {
   test('T-013: 数を入れる欄に、打つたびに桁区切りが入る', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: '両替', exact: true }).click();
-    const give = page.getByLabel(/両替する金額/);
-    await give.pressSequentially('1234567');
-    await expect(give).toHaveValue('1,234,567');
-    await give.press('Backspace');
-    await expect(give).toHaveValue('123,456');
-    await give.pressSequentially('.5');
-    await expect(give).toHaveValue('123,456.5');
-    // 区切り入りでも計算に使える（受取額の欄に市場レートでの額が出る）
-    await expect(page.getByLabel(/受取額/)).not.toHaveValue('');
+    const want = page.getByRole('textbox', { name: /^受け取りたい額/ });
+    await want.pressSequentially('1234567');
+    await expect(want).toHaveValue('1,234,567');
+    await want.press('Backspace');
+    await expect(want).toHaveValue('123,456');
+    await want.pressSequentially('.5');
+    await expect(want).toHaveValue('123,456.5');
+    // 区切り入りでも計算に使える（持っている通貨に、市場レートで要る額が出る）
+    await expect(page.getByTestId('fee-need-JPY')).toContainText('￥18,518,475');
     // 電卓の式の表示も区切る
     await openTab(page, '電卓');
     await press(page, ['1', '2', '0', '0', '0', '掛ける', '3']);
     await expect(page.getByTestId('calc-expr')).toHaveText('12,000×3');
   });
 
-  test('T-015: 1 つの両替所の画面で、両替元の違うレートをまとめて入れ、両替所どうし・通貨どうしで比べる', async ({ page }) => {
-    await page.goto(APP);
-    await page.getByRole('button', { name: '両替', exact: true }).click();
-    // 上の組を JPY → VND にする（市場レートで 1 JPY ≒ 169.33 VND）
-    await page.getByRole('button', { name: /^USD/ }).click();
-    await page.getByRole('dialog').getByRole('searchbox').fill('VND');
-    await page.getByRole('dialog').getByRole('button', { name: /VND/ }).click();
-    await page.getByLabel(/両替する金額/).fill('10000');
+  test('T-015・T-017: 1 つの両替所の画面で両替元の違うレートをまとめて入れ、受け取りたい額に対する手数料で比べる', async ({ page }) => {
+    await openFee(page, 'VND'); // 市場レートで 1 JPY ≒ 169.33 VND、1 USD = 25,400 VND
+    await page.getByRole('textbox', { name: /^受け取りたい額/ }).fill('1000000');
+    // 持っている通貨（最初は自国通貨）に、市場レートで要る額を出す。通貨を足せる
+    await expect(page.getByTestId('fee-need-JPY')).toContainText('￥5,906');
+    await page.getByTestId('fee-add-holding').click();
+    await page.getByRole('dialog', { name: '持っている通貨' }).getByRole('searchbox').fill('EUR');
+    await page.getByRole('dialog', { name: '持っている通貨' }).getByRole('button', { name: /^EUR/ }).first().click();
+    await expect(page.getByTestId('fee-need-EUR')).toContainText('€35.43');
 
     /** 板の中の n 番目の通貨の欄に、両替元と「1 両替元 = いくら」のレートを入れる */
     const fillDraft = async (n: number, code: string | undefined, value: string): Promise<void> => {
@@ -328,7 +391,7 @@ test.describe('日本語・日本の地域', () => {
         await picker.getByRole('button', { name: new RegExp(`^${code}`) }).first().click();
         await expect(picker).toBeHidden();
       }
-      await draft.getByLabel('表示形式').selectOption('perFrom');
+      await draft.getByRole('combobox', { name: /^表示形式/ }).selectOption('perFrom');
       await draft.getByRole('textbox', { name: /店頭のレート/ }).fill(value);
     };
 
@@ -336,15 +399,18 @@ test.describe('日本語・日本の地域', () => {
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     let sheet = page.getByRole('dialog', { name: '両替所を追加' });
     await expect(sheet.locator('h3').first()).toHaveText('名前'); // 名前の欄はいちばん上
-    await expect(sheet.getByTestId('rate-draft-0')).toContainText('両替元 → 両替先');
+    await expect(sheet.getByTestId('rate-draft-0')).toContainText('JPY → VND'); // 最初の候補は持っている通貨
     await sheet.getByRole('textbox', { name: '両替所の名前（省略可）' }).fill('空港');
     await fillDraft(0, undefined, '160');
     await sheet.getByTestId('shop-add-currency').click();
-    await expect(sheet.getByTestId('rate-draft-1')).toContainText('USD → VND'); // 次の候補は、まだ無い通貨
-    await fillDraft(1, undefined, '25000');
-    // 10,000 円と同じ価値の 66.67 USD を両替したとして、受取額を出す
-    await expect(sheet.getByTestId('rate-draft-1').getByTestId('fee-preview')).toContainText('1,666,667');
+    await expect(sheet.getByTestId('rate-draft-1')).toContainText('EUR → VND'); // 次の候補は、持っている通貨のうちまだ無いもの
+    await fillDraft(1, 'USD', '25000');
+    // 1,000,000 ドンを受け取るには 40 USD。市場レートなら 39.37 USD なので、手数料は 16,000 ドン（1.6%）
+    await expect(sheet.getByTestId('rate-draft-1')).toContainText('₫1,000,000 を受け取るには $40.00 を支払う');
+    await expect(sheet.getByTestId('rate-draft-1').getByTestId('fee-preview')).toContainText('₫16,000');
     await sheet.getByRole('button', { name: '追加', exact: true }).click();
+    // レートに入れた両替元は、持っている通貨にも足す
+    await expect(page.getByTestId('fee-need-USD')).toContainText('$39.37');
 
     // 両替所 B: USD → VND（1 USD = 25,200 VND）
     await page.getByRole('button', { name: '両替所を追加' }).click();
@@ -352,14 +418,15 @@ test.describe('日本語・日本の地域', () => {
     await fillDraft(0, 'USD', '25200');
     await sheet.getByRole('button', { name: '追加', exact: true }).click();
 
-    // 両替所は、いちばん多く受け取れる額の順。B（1,680,000）が先、A（USD 1,666,667 > JPY 1,600,000）が後
-    const shops = page.getByTestId('fee-compare').locator('> li[data-testid^="fee-shop-"]');
+    // 両替所は、いちばん小さい手数料の順。B（0.8%）が先、A（USD 1.6% < JPY 5.8%）が後
+    const shops = page.getByTestId('fee-compare').locator('[data-testid^="fee-shop-"]');
     await expect(shops).toHaveCount(2);
     await expect(shops.first()).toHaveAttribute('data-testid', 'fee-shop-B');
     await expect(page.getByTestId('fee-shop-B').getByTestId('fee-best')).toHaveText('最良レート');
     await expect(page.getByTestId('fee-best')).toHaveCount(1);
     await expect(page.getByTestId('fee-shop-A').locator('.rate-row__pair')).toHaveText(['USD → VND', 'JPY → VND']);
-    await expect(page.getByTestId('fee-shop-A')).toContainText('$66.67 相当');
+    await expect(page.getByTestId('fee-shop-A')).toContainText('$40.00 を支払う');
+    await expect(page.getByText('手数料は、市場レートで替えた場合との差。小さいほどお得です。')).toBeVisible();
 
     // カードの「通貨を追加」は、その両替所の画面を、空の通貨の欄を足して開く。同じ両替元は 2 つ作れない
     await page.getByRole('button', { name: '空港: 通貨を追加' }).click();
@@ -369,19 +436,59 @@ test.describe('日本語・日本の地域', () => {
     await expect(sheet.getByTestId('rate-draft-2').getByRole('alert')).toContainText('USD のレートがもうあります');
     await expect(sheet.getByRole('button', { name: '完了' })).toBeDisabled();
     // その欄を消し、USD → VND も消して保存すると、JPY → VND だけが残る
-    await sheet.getByTestId('rate-draft-2').getByRole('button', { name: 'USD → VND を削除' }).click();
-    await sheet.getByTestId('rate-draft-1').getByRole('button', { name: 'USD → VND を削除' }).click();
+    const confirmDelete = async (n: number): Promise<void> => {
+      await sheet.getByTestId(`rate-draft-${n}`).getByRole('button', { name: 'USD → VND を削除' }).click();
+      const confirm = page.getByRole('dialog', { name: 'USD → VND のレートを削除しますか？' });
+      await confirm.getByRole('button', { name: '削除', exact: true }).click();
+      await expect(confirm).toBeHidden();
+    };
+    await confirmDelete(2);
+    await confirmDelete(1);
     await sheet.getByRole('button', { name: '完了' }).click();
     await expect(page.getByTestId('fee-shop-A').locator('.rate-row__pair')).toHaveText(['JPY → VND']);
+  });
+
+  test('T-016: 一覧で左にスワイプして消すときも確かめる。何も入れていない欄は確かめずに消す', async ({ page }) => {
+    await openFee(page);
+    await page.getByRole('textbox', { name: /^受け取りたい額/ }).fill('100');
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+    await sheet.getByRole('textbox', { name: /店頭のレート/ }).fill('165');
+    // 空のまま足した欄は、−を押すとすぐ消える
+    await sheet.getByTestId('shop-add-currency').click();
+    await sheet.getByTestId('rate-draft-1').getByRole('button', { name: /を削除$/ }).click();
+    await expect(page.getByRole('dialog', { name: /のレートを削除しますか/ })).toHaveCount(0);
+    await expect(sheet.getByTestId('rate-draft-1')).toHaveCount(0);
+    await sheet.getByRole('button', { name: '追加', exact: true }).click();
+
+    // 左にスワイプして「削除」を押す → 確かめる
+    const front = page.getByTestId('fee-shop-A').locator('.swipe__front');
+    await front.scrollIntoViewIfNeeded(); // 画面の外では指で操作できない
+    const box = (await front.boundingBox())!;
+    await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 160, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await page.getByTestId('fee-shop-A').locator('.swipe__delete').click();
+    const confirm = page.getByRole('dialog', { name: 'JPY → USD のレートを削除しますか？' });
+    await expect(confirm).toContainText('両替所も一緒に消えます');
+    await confirm.getByRole('button', { name: 'キャンセル' }).click();
+    await expect(page.getByTestId('fee-shop-A')).toBeVisible();
+    await page.getByTestId('fee-shop-A').locator('.swipe__delete').click();
+    await page.getByRole('dialog', { name: 'JPY → USD のレートを削除しますか？' }).getByRole('button', { name: '削除', exact: true }).click();
+    await expect(page.getByTestId('fee-shop-A')).toHaveCount(0);
   });
 
   test('T-015: 両替のタブの言葉をそろえる（両替元・両替先、買取・販売）', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: '両替', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '受け取りたい通貨と額' })).toBeVisible();
+    await expect(page.getByTestId('fee-to')).toContainText('両替先');
     await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
     const sheet = page.getByRole('dialog', { name: '両替所を追加' });
     await expect(sheet).toContainText('両替元 → 両替先');
     await expect(sheet).toContainText('「販売（WE SELL）」'); // 日本で JPY → USD は、USD の販売レート
+    await expect(sheet).toContainText('（1 USD = ○○ JPY の ○○）');
     await expect(sheet).not.toContainText('出す通貨');
   });
 

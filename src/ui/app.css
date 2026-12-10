@@ -693,6 +693,10 @@ dialog.alert {
   font-weight: 600;
 }
 
+.alert__actions button.destructive {
+  color: var(--color-bad);
+}
+
 .toast {
   position: fixed;
   inset-inline: 0;
@@ -1608,7 +1612,7 @@ dialog.alert {
   cursor: pointer;
 }
 
-/* 両替所の一覧で、両替する金額が空のときの警告（T-009） */
+/* 両替所の一覧で、受け取りたい額が空のときの警告（T-009、T-017） */
 .need-amount {
   display: flex;
   gap: var(--space-3);
@@ -2211,19 +2215,272 @@ dialog.drawer::backdrop {
 
 .rate-draft__result {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
-  margin: var(--space-3) 0 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+}
+
+.rate-draft__pay {
+  font-size: var(--font-subhead);
+  font-weight: 600;
+}
+
+.rate-draft__pay:empty {
+  display: none;
+}
+
+/* ---------- 両替のタブ（T-017）: 受け取りたい通貨と額 → 持っている通貨 → 手数料比較 ---------- */
+.section-title--first {
+  margin-block-start: var(--space-4);
+}
+
+/* 見出しのすぐ下の説明 */
+.note--lead {
+  margin: 0 var(--space-1) var(--space-2);
+}
+
+.want-to {
+  min-height: 52px;
+  border-block-end: 0.5px solid var(--color-separator);
+  color: var(--color-label);
+}
+
+.want-to__label {
+  flex: 1;
+  color: var(--color-label-secondary);
   font-size: var(--font-subhead);
 }
 
-.rate-draft__result > span:first-child {
-  flex-basis: 100%;
+.want-to__code {
+  font-size: var(--font-headline);
+  font-weight: 700;
+}
+
+.want-to__name {
+  font-weight: 600;
+}
+
+.want-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 76px;
+  padding: var(--space-2) var(--space-4);
+}
+
+.want-field--attention {
+  box-shadow: inset 3px 0 0 var(--color-warn-fg);
+}
+
+.want-field__code {
+  flex: none;
   color: var(--color-label-secondary);
+  font-size: var(--font-headline);
+  font-weight: 600;
+}
+
+.holdings {
+  overflow: hidden;
+}
+
+.holding-row {
+  min-height: 64px;
+  color: var(--color-label);
+}
+
+.holding-row__code {
+  overflow: hidden;
+  font-size: var(--font-headline);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.holding-row__need {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.holding-row__approx {
+  color: var(--color-label-secondary);
+  font-size: var(--font-caption);
+}
+
+.holding-row__need strong {
+  font-size: 1.25rem;
+}
+
+.holdings .add-row--sub,
+.holdings .add-row--sub svg {
+  color: var(--color-accent);
+}
+
+.holdings .add-row--sub {
+  gap: var(--space-2);
+  font-size: var(--font-subhead);
+}
+
+.holdings .add-row--sub svg {
+  width: 18px;
+  height: 18px;
+}
+
+.rate-row__pay {
+  color: var(--color-label);
   font-size: var(--font-footnote);
 }
 
-.rate-draft__result strong {
-  font-size: var(--font-title);
+/* 手数料の欄（案 A）: 小さく「手数料」、大きく額、小さく % */
+.fee-cell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  color: var(--color-label);
+}
+
+.fee-cell__label {
+  color: var(--color-label-secondary);
+  font-size: 0.6875rem;
+}
+
+.fee-cell__main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.fee-cell__sub {
+  color: var(--color-label-secondary);
+  font-size: var(--font-caption);
+}
+
+.fee-cell--best .fee-cell__main,
+.fee-cell--better .fee-cell__main,
+.fee-cell--better .fee-cell__sub {
+  color: var(--color-good);
+}
+
+.fee-cell--better .fee-cell__sub {
+  font-weight: 700;
+}
+
+.fee-cell__mark {
+  display: inline-grid;
+  color: var(--color-warn-fg);
+}
+
+.fee-cell__mark svg,
+.fee-legend svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+
+.fee-cell--inline {
+  flex-direction: row;
+  align-items: baseline;
+  align-self: flex-start;
+  gap: var(--space-2);
+}
+
+.fee-cell--inline .fee-cell__label {
+  font-size: var(--font-footnote);
+}
+
+.fee-cell--inline .fee-cell__main {
+  align-self: center;
+  font-size: var(--font-headline);
+}
+
+.fee-cell--inline .fee-cell__sub {
+  font-size: var(--font-footnote);
+}
+
+/* 市場レートより有利な行があるカードの下の注記 */
+.fee-legend {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px;
+  margin: var(--space-2) var(--space-1) 0;
+  color: var(--color-label);
+  font-size: var(--font-footnote);
+  line-height: 1.5;
+}
+
+.fee-legend svg {
+  margin-block-start: 2px;
+  color: var(--color-warn-fg);
+}
+
+/* 板の「受け取った金額」の形の、支払った額の欄 */
+.rate-field + .rate-field {
+  border-block-start: 0.5px solid var(--color-separator);
+}
+
+.form-row__label {
+  display: inline-flex;
+  align-items: center;
+}
+
+.info-btn {
+  min-width: 36px;
+  padding: 0;
+}
+
+.info-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* 表示形式のヘルプ */
+.form-help {
+  overflow: hidden;
+}
+
+.form-help__row {
+  color: var(--color-label);
+}
+
+.form-help__row .row__main {
+  gap: 2px;
+  padding-block: var(--space-1);
+}
+
+.form-help__sample {
+  align-self: flex-start;
+  margin-block-end: 2px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+  font-size: var(--font-subhead);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.form-help__desc {
+  font-size: var(--font-subhead);
+}
+
+.form-help__form {
+  color: var(--color-accent);
+  font-size: var(--font-footnote);
+  font-weight: 600;
+}
+
+.form-help__check {
+  display: inline-grid;
+  flex: none;
+  width: 22px;
+  color: var(--color-accent);
+}
+
+.form-help__check svg {
+  width: 20px;
+  height: 20px;
 }
