@@ -147,8 +147,10 @@ export function validateFee(raw: unknown): FeeState | undefined {
   for (const raw of r.shops) {
     const shop = readShop(raw);
     if (!shop) continue;
-    // 前の形では、組ごとに記号を付けていたので重なることがある。重なったら空いている記号に付け直す
-    if (shops.some((x) => x.letter === shop.letter)) shop.letter = nextLetter(shops.map((x) => x.letter));
+    // 記号は、同じ両替先の画面に並ぶ両替所の中で重ならなければよい（T-017 の後の修正）。
+    // 前の形では組ごとに記号を付けていたので、同じ画面で重なることがある。重なったら、その画面で空いている記号に付け直す
+    const together = shops.filter((x) => x.rates.some((a) => shop.rates.some((b) => a.to === b.to)));
+    if (together.some((x) => x.letter === shop.letter)) shop.letter = nextLetter(together.map((x) => x.letter));
     shops.push(shop);
     if (shops.length >= 100) break;
   }
