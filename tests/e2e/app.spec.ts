@@ -479,6 +479,32 @@ test.describe('日本語・日本の地域', () => {
     await expect(page.getByTestId('fee-shop-A')).toHaveCount(0);
   });
 
+  test('T-017: 画面にカードが無ければ、ほかの両替先の記録があっても「両替所 A」から始める', async ({ page }) => {
+    await openFee(page); // JPY → USD
+    for (const v of ['165', '151']) {
+      await page.getByRole('button', { name: /両替所のレートを入力|両替所を追加/ }).last().click();
+      const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+      await sheet.getByRole('textbox', { name: /店頭のレート/ }).fill(v);
+      await sheet.getByRole('button', { name: '追加', exact: true }).click();
+      await expect(sheet).toBeHidden();
+    }
+    await expect(page.getByTestId('fee-shop-B')).toBeVisible();
+    // 両替先を EUR に変えると、カードは無い。新しい両替所は A から
+    await page.getByTestId('fee-to').click();
+    await page.getByRole('dialog', { name: '両替先' }).getByRole('searchbox').fill('EUR');
+    await page.getByRole('dialog', { name: '両替先' }).getByRole('button', { name: /^EUR/ }).first().click();
+    await page.getByRole('button', { name: /両替所のレートを入力/ }).click();
+    const sheet = page.getByRole('dialog', { name: '両替所を追加' });
+    await expect(sheet.getByRole('textbox', { name: '両替所の名前（省略可）' })).toHaveAttribute('placeholder', '両替所 A');
+    await sheet.getByRole('textbox', { name: /店頭のレート/ }).fill('170');
+    await sheet.getByRole('button', { name: '追加', exact: true }).click();
+    await expect(page.getByTestId('fee-shop-A')).toContainText('両替所 A');
+    // 開き直しても、記号は付け直さない（両替先が違う両替所どうしは重なってよい）
+    await page.reload();
+    await page.getByRole('button', { name: '両替', exact: true }).click();
+    await expect(page.getByTestId('fee-shop-A')).toContainText('JPY → EUR');
+  });
+
   test('T-015: 両替のタブの言葉をそろえる（両替元・両替先、買取・販売）', async ({ page }) => {
     await page.goto(APP);
     await page.getByRole('button', { name: '両替', exact: true }).click();

@@ -371,7 +371,8 @@ export function FeeTab(): ReactElement {
         local={localCurrency}
         quote={quote}
         shop={sheetShop}
-        usedLetters={state.shops.map((x) => x.letter)}
+        // 記号は、いま出している両替所（両替先が同じもの）の中で重ならなければよい。ほかの両替先の記録は数えない
+        usedLetters={groups.map((g) => g.shop.letter)}
         recent={converter.codes}
         onSave={saveShop}
         onDeleteShop={deleteShop}

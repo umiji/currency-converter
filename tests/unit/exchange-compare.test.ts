@@ -105,7 +105,7 @@ describe('両替所ごとに比べる', () => {
 });
 
 describe('前の形の記録を読み込む', () => {
-  it('T-014 より前の形（1 件 = 1 つの組）を、組が 1 つの両替所に直し、重なった記号は付け直す', () => {
+  it('T-014 より前の形（1 件 = 1 つの組）を、組が 1 つの両替所に直し、同じ画面で重なった記号は付け直す', () => {
     const raw = {
       from: 'JPY',
       to: 'USD',
@@ -114,13 +114,22 @@ describe('前の形の記録を読み込む', () => {
       receive: '',
       shops: [
         { id: 's1', letter: 'A', name: '空港', form: 'perFrom', value: '150', from: 'USD', to: 'JPY', savedAt: now },
-        { id: 's2', letter: 'A', name: '', form: 'perTo', value: '155', from: 'JPY', to: 'USD', savedAt: now },
+        { id: 's2', letter: 'A', name: '', form: 'perFrom', value: '160', from: 'EUR', to: 'JPY', savedAt: now },
       ],
     };
     const state = validateFee(raw)!;
     expect(state.shops).toHaveLength(2);
     expect(state.shops[0]).toMatchObject({ id: 's1', letter: 'A', name: '空港', rates: [{ from: 'USD', to: 'JPY', form: 'perFrom', value: '150' }] });
     expect(state.shops[1]!.letter).toBe('B');
+  });
+
+  it('両替先が違う（同じ画面に並ばない）両替所は、記号が重なってもそのまま', () => {
+    const shops: Shop[] = [
+      { id: 'a', letter: 'A', name: '', rates: [rate('a1', 'JPY', 'USD', '155', 'perTo')] },
+      { id: 'b', letter: 'A', name: '', rates: [rate('b1', 'USD', 'JPY', '150')] },
+    ];
+    const state = validateFee({ to: 'JPY', want: '', holdings: [], shops })!;
+    expect(state.shops.map((x) => x.letter)).toEqual(['A', 'A']);
   });
 
   it('T-017 より前の形（from・give）は、from を持っている通貨にし、受け取りたい額は空にする', () => {
